@@ -68,3 +68,4 @@ temp/
 
 # TypeScript cache
 *.tsbuildinfo
+__pycache__/
