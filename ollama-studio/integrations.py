@@ -181,8 +181,13 @@ def qb_save(cfg):
         save_store(store)
 
 
-def qb_redirect_uri(host):
-    return f"http://{host}/integrations/quickbooks/callback"
+def qb_redirect_uri(headers):
+    """Callback URL as seen by the browser (works behind `tailscale serve` / reverse proxies)."""
+    base = os.environ.get("PUBLIC_URL", "").rstrip("/")
+    if not base:
+        proto = headers.get("X-Forwarded-Proto") or ("https" if headers.get("Tailscale-User-Login") else "http")
+        base = f"{proto}://{headers.get('X-Forwarded-Host') or headers.get('Host')}"
+    return f"{base}/integrations/quickbooks/callback"
 
 
 def qb_token_call(cfg, form):
@@ -282,7 +287,7 @@ def handle(h):
             _qb_states[state] = time.time()
             url = QB_AUTH + "?" + urllib.parse.urlencode({
                 "client_id": cfg["clientId"], "response_type": "code", "scope": "com.intuit.quickbooks.accounting",
-                "redirect_uri": qb_redirect_uri(h.headers.get("Host")), "state": state})
+                "redirect_uri": qb_redirect_uri(h.headers), "state": state})
             h.send_response(302)
             h.send_header("Location", url)
             h.send_header("Content-Length", "0")
@@ -296,7 +301,7 @@ def handle(h):
                 if _qb_states.pop(query.get("state"), None) is None:
                     raise RuntimeError("Invalid or expired sign-in state. Please try again.")
                 cfg = qb_cfg()
-                cfg = qb_token_call(cfg, {"grant_type": "authorization_code", "code": query["code"], "redirect_uri": qb_redirect_uri(h.headers.get("Host"))})
+                cfg = qb_token_call(cfg, {"grant_type": "authorization_code", "code": query["code"], "redirect_uri": qb_redirect_uri(h.headers)})
                 cfg["realmId"] = query.get("realmId")
                 qb_save(cfg)
                 try:

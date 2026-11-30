@@ -21,7 +21,7 @@ Ollama on another machine:
 ```bash
 OLLAMA_HOST=http://192.168.1.50:11434 python3 server.py
 ```
-Other options: `PORT=9000`, `BIND=0.0.0.0` (expose on your LAN), `WHISPER_MODEL=small`.
+Other options: `PORT=9000`, `PUBLIC_URL=https://pc.tailnet.ts.net` (when behind a proxy such as `tailscale serve`), `BIND=0.0.0.0` (expose on your LAN), `WHISPER_MODEL=small`.
 
 ## Features
 
@@ -87,6 +87,17 @@ Connector secrets (QuickBooks) are stored only on your computer in `data/integra
 **Models page**: pull models with progress, see what's loaded in memory (unload it), view details, delete, set the default. Badges show vision / thinking / tools support.
 
 **Settings**: Ollama URL & connection test, default model, global system prompt, temperature / top-p / top-k / context size / max tokens / seed / keep-alive, voice options, backup export / import, wipe data.
+
+## Use it from other devices (Tailscale)
+
+Keep the server on localhost and let Tailscale publish it with HTTPS (needed for the microphone and Microsoft sign-in):
+
+```bash
+PORT=9000 python3 server.py
+tailscale serve --bg 9000
+```
+
+Then open `https://<machine-name>.<your-tailnet>.ts.net` on any device in your tailnet. Chats are stored per browser, so each device has its own history (use Settings → Data → Export/Import to copy it).
 
 ## Keyboard shortcuts
 
