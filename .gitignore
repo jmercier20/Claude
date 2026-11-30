@@ -69,3 +69,4 @@ temp/
 # TypeScript cache
 *.tsbuildinfo
 __pycache__/
+ollama-studio/data/

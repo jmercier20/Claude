@@ -3,6 +3,8 @@ import { Ollama } from './ollama.js';
 import { icon } from './icons.js';
 import { processFile, renderPreview, kindIcon, esc, fmtSize } from './files.js';
 import { TTS, STT } from './speech.js';
+import { APPEARANCE_DEFAULTS, applyAppearance, appearanceHTML, getLogo, setLogoFromFile, resetLogo, THEMES } from './appearance.js';
+import { PLUGINS, pState, setEnabled, setConfig, initPlugins, activeTools, enabledPlugins, getPlugin } from './plugins.js';
 
 /* ============================================================== settings & state */
 const DEFAULTS = {
@@ -10,6 +12,7 @@ const DEFAULTS = {
   temperature: 0.7, topP: 0.9, topK: 40, numCtx: 8192, repeatPenalty: 1.1, numPredict: -1, seed: '', keepAlive: '5m',
   think: true, autoTitle: true, maxFileChars: 80000, sendDate: true,
   ttsVoice: '', ttsRate: 1, ttsPitch: 1, ttsAuto: false, sttEngine: 'auto', sttLang: navigator.language || 'en-US',
+  ...APPEARANCE_DEFAULTS,
 };
 const settings = { ...DEFAULTS, ...safeJSON(localStorage.getItem('os.settings')) };
 function safeJSON(s) { try { return JSON.parse(s) || {}; } catch { return {}; } }
@@ -29,7 +32,7 @@ const S = {
   fileFilter: 'all', fileSearch: '', chatSearch: '', connected: null, pulls: {},
 };
 
-const logoImg = (size) => `<img src="img/logo.png" width="${size}" height="${size}" alt="" style="display:block;border-radius:50%">`;
+const logoImg = (size) => `<img src="${esc(getLogo())}" width="${size}" height="${size}" alt="" style="display:block;border-radius:50%">`;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const app = $('#app');
@@ -70,6 +73,7 @@ async function copyText(text, btn) {
 function greeting() {
   const h = new Date().getHours();
   const g = h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  if (settings.greetingText) return esc(settings.greetingText.replace(/\{name\}/g, settings.userName || '').replace(/,\s*$/, ''));
   return settings.userName ? `${g}, ${esc(settings.userName)}` : g;
 }
 const fmtBytes = (b) => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : (b / 1e6).toFixed(0) + ' MB';
@@ -198,7 +202,7 @@ function route() {
   closeMenu();
   if (view === 'chat' && getChat(id)) { S.view = 'chat'; S.chatId = id; S.draftProjectId = null; }
   else if (view === 'project' && getProject(id)) { S.view = 'project'; S.projectId = id; S.chatId = null; S.draftProjectId = id; }
-  else if (['projects', 'files', 'models', 'chats'].includes(view)) { S.view = view; S.chatId = null; }
+  else if (['projects', 'files', 'models', 'chats', 'connectors'].includes(view)) { S.view = view; S.chatId = null; }
   else { S.view = 'chat'; S.chatId = null; S.draftProjectId = view === 'new' && id && getProject(id) ? id : null; }
   if (innerWidth < 760) app.classList.add('sb-collapsed');
   render();
@@ -209,8 +213,9 @@ function renderSidebar() {
   $('#sb-toggle').innerHTML = icon('sidebar');
   $('#sb-open').innerHTML = icon('sidebar');
   $('.brand .logo').innerHTML = logoImg(22);
+  $('.brand-name').textContent = settings.appName || 'Ollama Studio';
   $('#new-chat').innerHTML = `<span class="plus">${icon('plus', 16)}</span>New chat`;
-  const nav = { chats: ['chat', 'Chats'], projects: ['folder', 'Projects'], files: ['files', 'Files'], models: ['cpu', 'Models'] };
+  const nav = { chats: ['chat', 'Chats'], projects: ['folder', 'Projects'], files: ['files', 'Files'], models: ['cpu', 'Models'], connectors: ['plug', 'Connectors'] };
   for (const b of $$('.sb-nav .nav-item')) {
     const [ic, label] = nav[b.dataset.view];
     b.innerHTML = icon(ic) + label;
@@ -305,6 +310,7 @@ function render() {
   else if (S.view === 'project') renderProject(v);
   else if (S.view === 'files') renderFilesPage(v);
   else if (S.view === 'models') renderModels(v);
+  else if (S.view === 'connectors') renderConnectors(v);
   renderPanel();
 }
 
@@ -317,6 +323,7 @@ function composerHTML(placeholder = 'How can I help you today?') {
         <button class="tool" data-act="attach" title="Attach files (PDF, Word, Excel, CSV, CAD, images, code…)">${icon('plus', 17)}</button>
         <button class="tool" data-act="think" title="Extended thinking (for reasoning models)">${icon('bulb', 16)}<span>Think</span></button>
         <button class="tool" data-act="voice" title="Voice conversation mode (speak & listen)">${icon('headphones', 16)}</button>
+        <button class="tool" data-act="tools" title="Connectors (tools the model can use)">${icon('plug', 16)}<span class="tools-count"></span></button>
         <div class="spacer"></div>
         <button class="model-btn" data-act="model" title="Choose model"><span></span>${icon('down', 14)}</button>
         <button class="tool" data-act="mic" title="Dictate (speech-to-text)">${icon('mic', 16)}</button>
@@ -340,6 +347,7 @@ function bindComposer(root, onSend = sendMessage) {
   $('[data-act=attach]', root).onclick = () => pickFiles((files) => attachFiles(files));
   $('[data-act=think]', root).onclick = () => { settings.think = !settings.think; saveSettings(); updateComposer(); };
   $('[data-act=voice]', root).onclick = toggleVoiceMode;
+  $('[data-act=tools]', root).onclick = (e) => toolsMenu(e.currentTarget);
   $('[data-act=mic]', root).onclick = toggleDictation;
   $('[data-act=model]', root).onclick = (e) => modelMenu(e.currentTarget);
   $('[data-act=send]', root).onclick = () => (S.gen ? stopGeneration() : onSend());
@@ -355,6 +363,12 @@ function updateComposer() {
   const think = $('[data-act=think]', root);
   think.hidden = !caps(m).thinking;
   think.classList.toggle('on', !!settings.think);
+  const nTools = enabledPlugins().length;
+  const tb = $('[data-act=tools]', root);
+  tb.classList.toggle('on', nTools > 0 && caps(m).tools !== false);
+  $('.tools-count', tb).textContent = nTools || '';
+  $('.tools-count', tb).hidden = !nTools;
+  tb.title = nTools ? `${nTools} connector${nTools > 1 ? 's' : ''} on${m && !caps(m).tools ? ` — ${m} can't use tools` : ''}` : 'Connectors (tools the model can use)';
   $('[data-act=voice]', root).classList.toggle('on', S.voiceMode);
   const mic = $('[data-act=mic]', root);
   mic.classList.toggle('listening', S.dictating);
@@ -494,7 +508,7 @@ function messageEl(chat, m, last) {
     $('[data-a=edit]', el).onclick = () => { S.editingId = m.id; render(); };
     return el;
   }
-  el.innerHTML = `<div class="avatar-line"><span class="logo">${logoImg(20)}</span><span>${esc(m.model || '')}</span></div><div class="content"></div><div class="actions"></div>`;
+  el.innerHTML = `<div class="avatar-line">${settings.showAvatar ? `<span class="logo">${logoImg(20)}</span>` : ''}<span>${esc(settings.assistantName || m.model || '')}</span>${settings.assistantName && m.model ? `<span style="opacity:.7">· ${esc(m.model)}</span>` : ''}</div><div class="content"></div><div class="actions"></div>`;
   fillAssistant(el, m, S.gen?.msg === m);
   return el;
 }
@@ -508,7 +522,9 @@ function fillAssistant(el, m, streaming) {
     const pref = S.thinkOpen.get(m.id);
     html += `<details class="thinking" ${(pref ?? live) ? 'open' : ''}><summary>${icon('right', 14)}${live ? 'Thinking…' : 'Thought process'}${m.stats?.thinkSecs ? ` · ${m.stats.thinkSecs}s` : ''}</summary><div class="tbody">${esc(thinking)}</div></details>`;
   }
-  html += `<div class="md ${streaming && !content && !thinking ? 'cursor' : ''}">${renderMD(content)}</div>`;
+  if (m.toolRuns?.length) html += `<div class="toolruns">${m.toolRuns.map(r => `<details class="toolrun ${r.status}"><summary>${r.status === 'running' ? '<span class="spinner"></span>' : icon(r.status === 'done' ? 'wrench' : 'x', 14)}<span><b>${esc(r.plugin)}</b> · ${esc(r.name)}</span><span class="muted">${r.status === 'running' ? 'running…' : r.status === 'denied' ? 'declined' : r.status === 'error' ? 'failed' : ''}</span></summary>
+    <div class="tr-body"><div class="tr-label">Input</div><pre>${esc(JSON.stringify(r.args, null, 2))}</pre>${r.result != null ? `<div class="tr-label">Result</div><pre>${esc(String(r.result).slice(0, 6000))}</pre>` : ''}</div></details>`).join('')}</div>`;
+  html += `<div class="md ${streaming && !content && !thinking && !m.toolRuns?.some(r => r.status === 'running') ? 'cursor' : ''}">${renderMD(content)}</div>`;
   if (m.error) html += `<div class="err">${esc(m.error)}</div>`;
   if (m.stopped) html += `<div class="muted" style="font-size:13px;margin-top:4px">Stopped</div>`;
   c.innerHTML = html;
@@ -582,7 +598,13 @@ function buildMessages(chat, model) {
   const msgs = sys.length ? [{ role: 'system', content: sys.join('\n\n') }] : [];
   for (const m of chat.messages) {
     if (m === S.gen?.msg) continue;
-    if (m.role === 'assistant') { const c = splitThink(m).content; if (c) msgs.push({ role: 'assistant', content: c }); continue; }
+    if (m.role === 'assistant') {
+      if (m.toolRuns?.length) {
+        msgs.push({ role: 'assistant', content: '', tool_calls: m.toolRuns.map(r => ({ function: { name: r.name, arguments: r.args } })) });
+        for (const r of m.toolRuns) msgs.push({ role: 'tool', content: String(r.result || '').slice(0, 8000), tool_name: r.name });
+      }
+      const c = splitThink(m).content; if (c) msgs.push({ role: 'assistant', content: c }); continue;
+    }
     const files = (m.fileIds || []).map(getFile).filter(Boolean);
     let content = m.content;
     const docs = files.filter(f => f.kind !== 'image').map(docBlock);
@@ -631,19 +653,45 @@ async function generate(chat) {
   if (settings.seed !== '' && settings.seed != null) options.seed = +settings.seed;
   const body = { model, messages, options, keep_alive: keepAlive() };
   if (caps(model).thinking) body.think = !!settings.think;
+  const tools = activeTools();
+  if (tools.length && caps(model).tools) body.tools = tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
+  else if (tools.length && !S.warnedTools?.[model]) { (S.warnedTools ||= {})[model] = true; toast(`${model} doesn't support tools, so connectors are off for this model. Try qwen3, llama3.1, mistral or gpt-oss.`); }
   const t0 = performance.now(); let tThinkEnd = 0;
   try {
-    for await (const part of api.chat(body, ctrl.signal)) {
-      const d = part.message || {};
-      if (d.thinking) msg.thinking += d.thinking;
-      if (d.content) { if (!tThinkEnd && msg.thinking) tThinkEnd = performance.now(); msg.content += d.content; }
-      if (part.done) msg.stats = { eval_count: part.eval_count, eval_duration: part.eval_duration, total_duration: part.total_duration, prompt_eval_count: part.prompt_eval_count, thinkSecs: tThinkEnd ? Math.round((tThinkEnd - t0) / 1000) : undefined };
-      scheduleStreamUpdate(chat, msg);
-      if (speakOut) tts.feed(splitThink(msg).content);
+    for (let round = 0; round < 8; round++) {
+      const calls = []; let roundText = '';
+      for await (const part of api.chat(body, ctrl.signal)) {
+        const d = part.message || {};
+        if (d.thinking) msg.thinking += d.thinking;
+        if (d.content) { if (!tThinkEnd && msg.thinking) tThinkEnd = performance.now(); msg.content += d.content; roundText += d.content; }
+        if (d.tool_calls) calls.push(...d.tool_calls);
+        if (part.done) msg.stats = { eval_count: (msg.stats?.eval_count || 0) + (part.eval_count || 0), eval_duration: (msg.stats?.eval_duration || 0) + (part.eval_duration || 0), total_duration: performance.now() * 1e6 - t0 * 1e6, prompt_eval_count: part.prompt_eval_count, thinkSecs: tThinkEnd ? Math.round((tThinkEnd - t0) / 1000) : undefined };
+        scheduleStreamUpdate(chat, msg);
+        if (speakOut) tts.feed(splitThink(msg).content);
+      }
+      if (!calls.length) break;
+      // Run the requested tools, then let the model continue with the results.
+      body.messages.push({ role: 'assistant', content: roundText, tool_calls: calls });
+      if (roundText && !/\n$/.test(msg.content)) msg.content += '\n\n';
+      for (const c of calls) {
+        const name = c.function?.name; let args = c.function?.arguments || {};
+        if (typeof args === 'string') { try { args = JSON.parse(args); } catch { args = { input: args }; } }
+        const tool = tools.find(t => t.name === name);
+        const run = { id: uid(), name, plugin: tool?.plugin.name || '?', args, status: 'running' };
+        (msg.toolRuns ||= []).push(run); scheduleStreamUpdate(chat, msg);
+        try {
+          if (!tool) throw new Error(`Unknown tool ${name}`);
+          if (tool.write && !(await confirmModal(`Allow ${tool.plugin.name} action?`, `The model wants to run <b>${esc(name)}</b>:<div style="margin-top:8px">${tool.confirm ? tool.confirm(args) : `<pre class="pv-text">${esc(JSON.stringify(args, null, 2))}</pre>`}</div>`, 'Allow'))) {
+            run.status = 'denied'; run.result = 'The user declined this action.';
+          } else { run.result = String(await tool.run(args)).slice(0, 40000); run.status = 'done'; }
+        } catch (e) { run.status = 'error'; run.result = 'Error: ' + e.message; }
+        body.messages.push({ role: 'tool', content: run.result, tool_name: name });
+        scheduleStreamUpdate(chat, msg);
+      }
     }
   } catch (e) {
     if (e.name === 'AbortError') msg.stopped = true;
-    else msg.error = /does not support thinking/i.test(e.message) ? e.message + ' — turn off Think.' : e.message;
+    else msg.error = /does not support thinking/i.test(e.message) ? e.message + ' — turn off Think.' : /does not support tools/i.test(e.message) ? e.message + ' — disable connectors or choose a tool-capable model.' : e.message;
   }
   S.gen = null;
   if (!msg.content && !msg.thinking && !msg.error && !msg.stopped) msg.error = 'The model returned an empty response.';
@@ -1004,6 +1052,111 @@ async function modelInfo(name) {
   } catch (e) { toast(e.message, 'err'); }
 }
 
+/* ------------------------------------------------ connectors */
+function toolsMenu(anchor) {
+  const m = currentModel();
+  const items = [{ header: 'Connectors' }];
+  if (m && !caps(m).tools) items.push({ label: `${m} can't use tools`, sub: 'Pick qwen3, llama3.1, mistral, gpt-oss…' });
+  for (const p of PLUGINS) items.push({ icon: p.icon, label: p.name, sel: pState(p.id).enabled, onClick: () => { setEnabled(p.id, !pState(p.id).enabled); updateComposer(); toolsMenu(anchor); } });
+  items.push('sep', { icon: 'settings', label: 'Manage connectors…', onClick: () => navigate('#/connectors') });
+  openMenu(anchor, items, { align: 'right', above: true });
+}
+
+function renderConnectors(v) {
+  const m = currentModel();
+  v.innerHTML = `<div class="page"><div class="page-inner">
+    <div class="page-head"><div><h1>Connectors</h1><div class="muted" style="margin-top:6px;max-width:680px">Give models access to your apps and data. When a connector is on, tool-capable models (qwen3, llama3.1/3.2, mistral, gpt-oss…) can use it in any chat. Anything that sends or changes data always asks for your approval first.</div></div></div>
+    ${m && !caps(m).tools ? `<div class="pv-note" style="margin-bottom:14px">Your current model <b>${esc(m)}</b> doesn't support tool calling, so connectors won't be used with it.</div>` : ''}
+    <div class="grid">${PLUGINS.map(p => `<div class="conn-card" data-id="${p.id}">
+      <div class="top"><div class="ci">${icon(p.icon, 20)}</div><div style="flex:1;min-width:0"><h3>${esc(p.name)}</h3><div class="cat">${esc(p.category)}</div></div>
+        <label class="switch" title="Enable"><input type="checkbox" ${pState(p.id).enabled ? 'checked' : ''}><span></span></label></div>
+      <p>${esc(p.description)}</p>
+      <div class="muted" style="font-size:12px">${(() => { try { const t = p.tools(); return t.length ? 'Tools: ' + t.map(x => esc(x.name)).join(', ') : 'No tools defined yet'; } catch { return ''; } })()}</div>
+      <div class="row"><span class="st">…</span>${p.fields || p.custom ? `<button class="btn sm" data-cfg>${icon('settings', 14)}${p.custom ? 'Edit tools' : 'Set up'}</button>` : ''}</div>
+    </div>`).join('')}</div></div></div>`;
+  for (const card of $$('.conn-card', v)) {
+    const p = getPlugin(card.dataset.id);
+    $('input', card).onchange = (e) => { setEnabled(p.id, e.target.checked); updateComposer(); };
+    const cfg = $('[data-cfg]', card); if (cfg) cfg.onclick = () => (p.custom ? webhookEditor() : connectorSetup(p));
+    p.status().then(st => {
+      const el = $('.st', card);
+      el.className = 'st' + (st.connected ? ' ok' : '');
+      el.textContent = st.connected ? `● ${st.account || 'Ready'}` : st.configured ? 'Not connected' : p.fields ? 'Needs setup' : p.custom ? 'No tools yet' : 'Ready';
+    }).catch(e => { $('.st', card).textContent = e.message; });
+  }
+}
+
+async function connectorSetup(p) {
+  if (p.load) { try { await p.load(); } catch (e) { toast(e.message, 'err'); } }
+  const cfg = pState(p.id).config;
+  const st = await p.status().catch(() => ({}));
+  const field = (f) => {
+    const val = cfg[f.key] ?? '';
+    if (f.type === 'select') return `<select name="${f.key}">${f.options.map(([v, l]) => `<option value="${v}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    return `<input type="${f.type === 'password' ? 'password' : 'text'}" name="${f.key}" value="${f.type === 'password' ? '' : esc(val)}" placeholder="${esc(f.placeholder || '')}" autocomplete="off">`;
+  };
+  const m = modal({
+    title: p.name, wide: true,
+    body: `<p class="muted" style="margin-top:0">${esc(p.description)}</p>
+      <div class="side-card" style="margin-bottom:14px"><h4>How to set up</h4>${p.setupHelp ? p.setupHelp() : ''}</div>
+      ${p.fields.map(f => `<div class="field"><label>${esc(f.label)}</label>${field(f)}</div>`).join('')}
+      <div class="pv-note" style="${st.connected ? 'background:#e6f4ea;color:#1e5e2e' : ''}">${st.connected ? `Connected${st.account ? ': ' + esc(st.account) : ''}` : 'Not connected'}</div>`,
+    actions: [
+      ...(st.connected ? [{ label: 'Disconnect', danger: true, onClick: async () => { await p.disconnect(); toast(`${p.name} disconnected`); render(); } }] : []),
+      { label: 'Save', onClick: async (el) => { await saveFields(el); toast('Saved'); render(); } },
+      { label: st.connected ? 'Reconnect' : 'Save & connect', primary: true, onClick: async (el) => {
+        await saveFields(el);
+        toast('Complete the sign-in in the popup window…');
+        try { await p.connect(); setEnabled(p.id, true); toast(`${p.name} connected`); } catch (e) { toast(e.message, 'err'); }
+        render();
+      } },
+    ],
+  });
+  async function saveFields(el) {
+    const vals = {};
+    for (const f of p.fields) { const v = $(`[name=${f.key}]`, el).value.trim(); if (f.type !== 'password' || v) vals[f.key] = v; }
+    if (p.saveConfig) await p.saveConfig(vals).catch(e => toast(e.message, 'err'));
+    setConfig(p.id, vals);
+  }
+  return m;
+}
+
+function webhookEditor() {
+  const tools = JSON.parse(JSON.stringify(pState('webhooks').config.tools || []));
+  const draw = (el) => {
+    $('#wh-list', el).innerHTML = tools.map((t, i) => `<div class="webhook-item" data-i="${i}">
+      <div class="field-row"><div class="field"><label>Tool name</label><input type="text" data-k="name" value="${esc(t.name)}" placeholder="create_trello_card"></div>
+        <div class="field"><label>Method</label><select data-k="method">${['POST', 'GET', 'PUT', 'PATCH', 'DELETE'].map(x => `<option ${x === t.method ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
+      <div class="field"><label>URL <span class="muted">(use {param} to insert a parameter)</span></label><input type="text" data-k="url" value="${esc(t.url)}" placeholder="https://hooks.zapier.com/hooks/catch/…"></div>
+      <div class="field"><label>Description (tells the model when to use it)</label><input type="text" data-k="description" value="${esc(t.description)}" placeholder="Create a Trello card in the Inbox list"></div>
+      <div class="field-row"><div class="field"><label>Parameters (JSON schema or {"name": {"type":"string"}})</label><textarea data-k="params" style="min-height:70px;font-family:var(--mono);font-size:12px">${esc(t.params || '')}</textarea></div>
+        <div class="field"><label>Headers (JSON)</label><textarea data-k="headers" style="min-height:70px;font-family:var(--mono);font-size:12px" placeholder='{"Authorization": "Bearer …"}'>${esc(t.headers || '')}</textarea></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><label class="check" style="margin:0"><input type="checkbox" data-k="confirm" ${t.confirm !== false ? 'checked' : ''}>Ask me before each call</label>
+        <button class="btn sm danger" data-rm>${icon('trash', 14)}Remove</button></div></div>`).join('') || '<div class="empty" style="padding:20px">No tools yet.</div>';
+    for (const item of $$('.webhook-item', el)) {
+      const t = tools[+item.dataset.i];
+      for (const inp of $$('[data-k]', item)) inp.oninput = inp.onchange = () => { t[inp.dataset.k] = inp.type === 'checkbox' ? inp.checked : inp.value; };
+      $('[data-rm]', item).onclick = () => { tools.splice(+item.dataset.i, 1); draw(el); };
+    }
+  };
+  modal({
+    title: 'Custom webhooks & APIs', wide: true,
+    body: `<p class="muted" style="margin-top:0">Each entry becomes a tool the model can call. Great with Zapier / Make / n8n / Power Automate webhooks or any REST API (e.g. QuickBooks Desktop via a connector, Slack, Trello, Notion, your own server). Calls go through the local server; arguments are sent as JSON (or query string for GET).</p>
+      <div id="wh-list"></div><button class="btn sm" data-add>${icon('plus', 14)}Add a tool</button>`,
+    onMount: (el) => { draw(el); $('[data-add]', el).onclick = () => { tools.push({ name: '', method: 'POST', url: '', description: '', confirm: true, params: '{\n  "title": {"type": "string", "description": "Card title"}\n}' }); draw(el); }; },
+    actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: () => {
+      for (const t of tools) {
+        if (t.params) { try { JSON.parse(t.params); } catch { toast(`Parameters for "${t.name || 'tool'}" are not valid JSON`, 'err'); return false; } }
+        if (t.headers) { try { JSON.parse(t.headers); } catch { toast(`Headers for "${t.name || 'tool'}" are not valid JSON`, 'err'); return false; } }
+        if (t.confirm === undefined) t.confirm = true;
+      }
+      setConfig('webhooks', { tools: tools.filter(t => t.name && t.url) });
+      if (tools.length) setEnabled('webhooks', true);
+      toast('Webhook tools saved'); render();
+    } }],
+  });
+}
+
 /* ============================================================== right panel */
 function openPreview(id) { S.previewId = id; S.previewCustom = null; S.panelTab = 'preview'; app.classList.add('panel-open'); renderPanel(); renderTopbar(); }
 function openCustomPreview(title, html) { S.previewCustom = { title, html }; S.previewId = null; S.panelTab = 'preview'; app.classList.add('panel-open'); renderPanel(); renderTopbar(); }
@@ -1048,6 +1201,7 @@ function openSettings(tab = 'general') {
   const opt = (v, cur, label = v) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(label)}</option>`;
   const chatModels = S.models.filter(m => !caps(m.name).embeddingOnly);
   const tabs = {
+    appearance: appearanceHTML(settings, icon),
     general: `<div class="field"><label>Ollama server URL</label><input type="text" name="baseUrl" value="${esc(settings.baseUrl)}">
         <div class="help">Default <code>ollama</code> uses the built-in proxy (set <code>OLLAMA_HOST</code> when starting server.py). For a direct URL like <code>http://localhost:11434</code>, start Ollama with <code>OLLAMA_ORIGINS=*</code>.</div>
         <button class="btn sm" data-test style="margin-top:6px">Test connection</button> <span id="test-res" class="muted" style="font-size:13px"></span></div>
@@ -1085,23 +1239,35 @@ function openSettings(tab = 'general') {
   };
   const m = modal({
     title: 'Settings', wide: true,
-    body: `<div class="settings-tabs" style="margin:0 -22px 16px">${[['general', 'General'], ['model', 'Model'], ['voice', 'Voice'], ['data', 'Data']].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'active' : ''}">${l}</button>`).join('')}</div><div id="st-body">${tabs[tab]}</div>`,
+    body: `<div class="settings-tabs" style="margin:0 -22px 16px">${[['general', 'General'], ['appearance', 'Appearance'], ['model', 'Model'], ['voice', 'Voice'], ['data', 'Data']].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'active' : ''}">${l}</button>`).join('')}</div><div id="st-body">${tabs[tab]}</div>`,
     onMount: (el, close) => {
       for (const b of $$('[data-tab]', el)) b.onclick = () => { close(); openSettings(b.dataset.tab); };
       for (const inp of $$('#st-body [name]', el)) {
         inp.addEventListener(inp.type === 'range' || inp.type === 'text' || inp.tagName === 'TEXTAREA' || inp.type === 'number' ? 'input' : 'change', () => {
           const k = inp.name; let val = inp.type === 'checkbox' ? inp.checked : inp.value;
-          if (['temperature', 'topP', 'topK', 'numCtx', 'repeatPenalty', 'numPredict', 'maxFileChars', 'ttsRate', 'ttsPitch'].includes(k)) val = +val;
+          if (['temperature', 'topP', 'topK', 'numCtx', 'repeatPenalty', 'numPredict', 'maxFileChars', 'ttsRate', 'ttsPitch', 'chatSize', 'chatWidth'].includes(k)) val = +val;
           settings[k] = val; saveSettings();
           const out = $(`[data-out=${k}]`, el); if (out) out.textContent = val;
           if (k === 'baseUrl') checkConnection();
-          if (k === 'model' || k === 'userName') render();
+          if (tab === 'appearance') applyAppearance(settings);
+          if (['model', 'userName', 'appName', 'assistantName', 'showAvatar', 'greetingText'].includes(k)) render();
         });
       }
       $('[data-test]', el)?.addEventListener('click', async () => {
         const r = $('#test-res', el); r.textContent = 'Testing…';
         try { const v = await api.version(); r.textContent = `✓ Connected — Ollama ${v.version}`; r.style.color = '#2e7d32'; loadModels(true); } catch (e) { r.textContent = '✗ ' + e.message; r.style.color = 'var(--accent)'; }
       });
+      const reopen = () => { applyAppearance(settings); render(); close(); openSettings('appearance'); };
+      for (const b of $$('[data-theme]', el)) b.onclick = () => { settings.theme = b.dataset.theme; settings.colors = {}; saveSettings(); reopen(); };
+      for (const inp of $$('[data-color]', el)) {
+        inp.addEventListener('input', () => { settings.colors = { ...settings.colors, [inp.dataset.color]: inp.value }; saveSettings(); applyAppearance(settings); });
+        inp.addEventListener('change', reopen);
+      }
+      $('[data-reset-colors]', el)?.addEventListener('click', () => { settings.colors = {}; saveSettings(); reopen(); });
+      $('[data-logo-up]', el)?.addEventListener('click', () => pickFiles(async ([f]) => {
+        try { await setLogoFromFile(f); toast('Logo updated'); reopen(); } catch (e) { toast('Could not read that image: ' + e.message, 'err'); }
+      }));
+      $('[data-logo-reset]', el)?.addEventListener('click', () => { resetLogo(); reopen(); });
       $('[data-tts-test]', el)?.addEventListener('click', () => tts.speak('Hello! This is how I will sound when reading responses aloud.'));
       $('[data-export]', el)?.addEventListener('click', exportAll);
       $('[data-import]', el)?.addEventListener('click', () => { close(); importAll(); });
@@ -1223,6 +1389,8 @@ function bindGlobal() {
 }
 
 async function boot() {
+  applyAppearance(settings);
+  initPlugins({ getFiles: () => S.files, processFile, toast });
   bindGlobal();
   await loadData();
   if (innerWidth < 760) app.classList.add('sb-collapsed');

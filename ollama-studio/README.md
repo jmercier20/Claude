@@ -65,6 +65,25 @@ Other options: `PORT=9000`, `BIND=0.0.0.0` (expose on your LAN), `WHISPER_MODEL=
   ```
   then restart `server.py` and choose "Local Whisper" in Settings → Voice (audio files also get transcribed automatically).
 
+**Appearance & branding** (Settings → Appearance)
+- 8 theme presets (Grey & red, HAL 9000, Dark, Red sidebar, Warm paper, Ocean blue, Forest, High contrast)
+- Pick any colour: background, sidebar/menu background & text, cards/panels, composer/inputs/dropdowns, text, highlight, your message bubble, borders
+- Fonts for interface, responses and headings; response text size; chat width
+- Upload your own logo (also becomes the browser tab icon), rename the app, give the assistant a display name, custom greeting
+
+**Connectors (plugins)** — sidebar → Connectors. Tool-capable models (qwen3, llama3.1/3.2, mistral, gpt-oss…) call them automatically; anything that sends or changes data asks for your approval first.
+
+| Connector | What the model can do | Setup |
+|---|---|---|
+| Calculator & clock | Exact math, current date/time | none |
+| Files library | Search/read every file you imported | none |
+| Web search & fetch | DuckDuckGo search, read web pages | none |
+| Microsoft 365 | Search/read/send Outlook mail, list/create calendar events, search contacts, search/read OneDrive & SharePoint files | Register a free app in Microsoft Entra (steps shown in the app), paste the Client ID, Connect |
+| QuickBooks Online | Query customers, invoices, bills, payments, items, accounts…; P&L, balance sheet, cash flow, aging reports (read-only) | Create an app at developer.intuit.com (steps shown in the app), paste Client ID + Secret, Connect |
+| Custom webhooks & APIs | Any HTTP endpoint becomes a tool: Zapier, Make, n8n, Power Automate, Slack, Trello, Notion, your own API… | Add URL, method, parameters |
+
+Connector secrets (QuickBooks) are stored only on your computer in `data/integrations.json`; Microsoft sign-in tokens stay in your browser.
+
 **Models page**: pull models with progress, see what's loaded in memory (unload it), view details, delete, set the default. Badges show vision / thinking / tools support.
 
 **Settings**: Ollama URL & connection test, default model, global system prompt, temperature / top-p / top-k / context size / max tokens / seed / keep-alive, voice options, backup export / import, wipe data.
@@ -94,10 +113,13 @@ Chats, projects and files are stored in your browser (IndexedDB). Nothing is sen
 
 ```
 server.py          static server + Ollama proxy + optional Whisper STT
+integrations.py    connector backends (web, webhooks, QuickBooks OAuth)
 public/index.html  app shell
 public/css/        styles (theme colours at the top of styles.css)
 public/js/app.js   UI, chats, projects, files page, models, settings
 public/js/files.js file parsers & previews (PDF, Office, CAD, …)
 public/js/speech.js TTS / STT
+public/js/plugins.js connectors / tools
+public/js/appearance.js themes, colours, fonts, branding
 public/vendor/     marked, DOMPurify, highlight.js, pdf.js, mammoth, SheetJS, JSZip
 ```

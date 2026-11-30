@@ -5,6 +5,7 @@ Ollama Studio - local server.
 * Serves the web UI from ./public
 * Proxies /ollama/* to your Ollama instance (no CORS setup needed), with streaming
 * Optional offline speech-to-text at /stt (requires `pip install faster-whisper`)
+* Connector backends (web search/fetch, webhooks, QuickBooks OAuth) - see integrations.py
 
 Usage:
     python3 server.py                      # http://localhost:8080
@@ -19,6 +20,8 @@ import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
+
+import integrations
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public")
 PORT = int(os.environ.get("PORT", "8080"))
@@ -65,6 +68,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.proxy()
         if self.path.startswith("/stt/status"):
             return self.send_json({"available": WHISPER_AVAILABLE, "model": WHISPER_MODEL})
+        if integrations.handle(self):
+            return
         return self.static()
 
     def do_POST(self):
@@ -72,6 +77,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.proxy()
         if self.path.startswith("/stt"):
             return self.stt()
+        if integrations.handle(self):
+            return
         self.send_error(404)
 
     def do_DELETE(self):
@@ -90,6 +97,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def send_html(self, text, status=200):
+        data = text.encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def json_body(self):
+        try:
+            return json.loads(self.read_body() or b"{}")
+        except ValueError:
+            return {}
 
     def read_body(self):
         length = int(self.headers.get("Content-Length") or 0)
