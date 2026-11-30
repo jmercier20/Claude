@@ -15,7 +15,7 @@ No build step and no npm install: plain HTML/JS plus a tiny Python server. All l
    python3 server.py
    ```
    Windows: double-click `start.bat`. macOS/Linux: `./start.sh`.
-3. Open **http://localhost:8080**
+3. Open **http://localhost:9000**
 
 Ollama on another machine:
 ```bash
@@ -93,11 +93,12 @@ Connector secrets (QuickBooks) are stored only on your computer in `data/integra
 Keep the server on localhost and let Tailscale publish it with HTTPS (needed for the microphone and Microsoft sign-in):
 
 ```bash
-PORT=9000 python3 server.py
-tailscale serve --bg 9000
+python3 server.py                      # runs on http://localhost:9000
+tailscale serve --bg --https=8443 9000
 ```
 
-Then open `https://<machine-name>.<your-tailnet>.ts.net` on any device in your tailnet. Chats are stored per browser, so each device has its own history (use Settings → Data → Export/Import to copy it).
+Then open `https://<machine-name>.<your-tailnet>.ts.net:8443` on any device in your tailnet.
+(`--https=8443` keeps port 443 free for anything else you already publish with `tailscale serve`; 443 and 10000 also work.) Chats are stored per browser, so each device has its own history (use Settings → Data → Export/Import to copy it).
 
 ## Keyboard shortcuts
 

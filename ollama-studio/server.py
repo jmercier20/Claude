@@ -8,7 +8,7 @@ Ollama Studio - local server.
 * Connector backends (web search/fetch, webhooks, QuickBooks OAuth) - see integrations.py
 
 Usage:
-    python3 server.py                      # http://localhost:8080
+    python3 server.py                      # http://localhost:9000
     PORT=9000 OLLAMA_HOST=http://192.168.1.10:11434 python3 server.py
 """
 import http.client
@@ -24,7 +24,7 @@ from urllib.parse import urlsplit
 import integrations
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public")
-PORT = int(os.environ.get("PORT", "8080"))
+PORT = int(os.environ.get("PORT", "9000"))
 HOST = os.environ.get("BIND", "127.0.0.1")
 OLLAMA = urlsplit(os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"))
 if not OLLAMA.scheme:
