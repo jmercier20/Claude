@@ -29,6 +29,7 @@ const S = {
   fileFilter: 'all', fileSearch: '', chatSearch: '', connected: null, pulls: {},
 };
 
+const logoImg = (size) => `<img src="img/logo.png" width="${size}" height="${size}" alt="" style="display:block;border-radius:50%">`;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const app = $('#app');
@@ -207,7 +208,7 @@ function route() {
 function renderSidebar() {
   $('#sb-toggle').innerHTML = icon('sidebar');
   $('#sb-open').innerHTML = icon('sidebar');
-  $('.brand .logo').innerHTML = icon('sparkle', 20);
+  $('.brand .logo').innerHTML = logoImg(22);
   $('#new-chat').innerHTML = `<span class="plus">${icon('plus', 16)}</span>New chat`;
   const nav = { chats: ['chat', 'Chats'], projects: ['folder', 'Projects'], files: ['files', 'Files'], models: ['cpu', 'Models'] };
   for (const b of $$('.sb-nav .nav-item')) {
@@ -443,7 +444,7 @@ function renderChat(v) {
   const chat = getChat();
   if (!chat || !chat.messages.length) {
     const p = getProject(S.draftProjectId);
-    v.innerHTML = `<div class="welcome"><h1><span class="logo">${icon('sparkle', 38)}</span>${p ? esc(p.name) : greeting()}</h1>
+    v.innerHTML = `<div class="welcome"><h1><span class="logo">${logoImg(44)}</span>${p ? esc(p.name) : greeting()}</h1>
       ${composerHTML(p ? `Start a chat in ${p.name}…` : 'How can I help you today?')}
       <div class="suggestions">
         <button data-s="Summarize the attached document and list its key points.">${icon('file', 15)}Summarize a document</button>
@@ -493,7 +494,7 @@ function messageEl(chat, m, last) {
     $('[data-a=edit]', el).onclick = () => { S.editingId = m.id; render(); };
     return el;
   }
-  el.innerHTML = `<div class="avatar-line"><span class="logo">${icon('sparkle', 18)}</span><span>${esc(m.model || '')}</span></div><div class="content"></div><div class="actions"></div>`;
+  el.innerHTML = `<div class="avatar-line"><span class="logo">${logoImg(20)}</span><span>${esc(m.model || '')}</span></div><div class="content"></div><div class="actions"></div>`;
   fillAssistant(el, m, S.gen?.msg === m);
   return el;
 }
