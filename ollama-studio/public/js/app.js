@@ -1,10 +1,10 @@
-import { db, uid } from './db.js';
+import { db, uid, getFileBlob, readLegacy } from './db.js';
 import { Ollama } from './ollama.js';
 import { icon } from './icons.js';
 import { processFile, renderPreview, kindIcon, esc, fmtSize } from './files.js';
 import { TTS, STT } from './speech.js';
 import { APPEARANCE_DEFAULTS, applyAppearance, appearanceHTML, getLogo, setLogoFromFile, resetLogo, THEMES } from './appearance.js';
-import { PLUGINS, pState, setEnabled, setConfig, initPlugins, activeTools, enabledPlugins, getPlugin } from './plugins.js';
+import { getPluginsState, setPluginsState, PLUGINS, pState, setEnabled, setConfig, initPlugins, activeTools, enabledPlugins, getPlugin } from './plugins.js';
 
 /* ============================================================== settings & state */
 const DEFAULTS = {
@@ -16,7 +16,7 @@ const DEFAULTS = {
 };
 const settings = { ...DEFAULTS, ...safeJSON(localStorage.getItem('os.settings')) };
 function safeJSON(s) { try { return JSON.parse(s) || {}; } catch { return {}; } }
-const saveSettings = () => localStorage.setItem('os.settings', JSON.stringify(settings));
+const saveSettings = () => { localStorage.setItem('os.settings', JSON.stringify(settings)); pushMeta('settings'); };
 
 const api = new Ollama(() => settings.baseUrl);
 const tts = new TTS(() => settings);
@@ -925,7 +925,7 @@ function fileLocation(f) {
 function renderFilesPage(v) {
   const totalSize = S.files.reduce((n, f) => n + (f.size || 0), 0);
   v.innerHTML = `<div class="page"><div class="page-inner">
-    <div class="page-head"><div><h1>Files</h1><div class="muted" style="margin-top:6px">${S.files.length} files · ${fmtSize(totalSize)} stored locally in your browser</div></div>
+    <div class="page-head"><div><h1>Files</h1><div class="muted" style="margin-top:6px">${S.files.length} files · ${fmtSize(totalSize)} · synced across all your devices</div></div>
       <button class="btn primary" data-up>${icon('upload', 16)}Upload</button></div>
     <label class="searchbox">${icon('search', 16)}<input type="text" placeholder="Search file names and contents…" value="${esc(S.fileSearch)}"></label>
     <div class="filters">${FILE_FILTERS.map(([k, l]) => `<button class="chip ${S.fileFilter === k ? 'active' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
@@ -955,7 +955,7 @@ function fileMenu(anchor, f) {
   const items = [
     { icon: 'eye', label: 'Preview', onClick: () => openPreview(f.id) },
     { icon: 'paperclip', label: 'Attach to new message', onClick: () => attachExisting(f) },
-    { icon: 'download', label: 'Download original', onClick: () => f.data ? download(f.name, f.data) : toast('Original not stored', 'err') },
+    { icon: 'download', label: 'Download original', onClick: async () => { const b = await getFileBlob(f); b ? download(f.name, b) : toast('Original file not available (imported from a backup)', 'err'); } },
     { icon: 'file', label: 'Download extracted text', onClick: () => download(f.name.replace(/\.[^.]+$/, '') + '.txt', f.text) },
     { header: 'Add to project knowledge' },
     ...S.projects.map(p => ({ icon: 'folder', label: p.name, sel: f.projectId === p.id && !f.chatId, onClick: () => copyToProject(f, p) })),
@@ -1190,9 +1190,9 @@ function renderPanel() {
     <button class="icon-btn" data-attach title="Attach to next message">${icon('paperclip', 16)}</button>
     <button class="icon-btn" data-dl title="Download">${icon('download', 16)}</button></div><div class="pv"></div>`;
   $('[data-attach]', body).onclick = () => { if (S.pending.includes(f)) return toast('Already attached'); attachExisting(f); };
-  $('[data-dl]', body).onclick = () => f.data ? download(f.name, f.data) : download(f.name + '.txt', f.text);
+  $('[data-dl]', body).onclick = async () => { const b = await getFileBlob(f); b ? download(f.name, b) : download(f.name + '.txt', f.text); };
   if (f.processing) { $('.pv', body).innerHTML = '<div style="display:flex;gap:8px;align-items:center" class="muted"><span class="spinner"></span>Reading file…</div>'; return; }
-  renderPreview(f, $('.pv', body), { sanitize, highlight });
+  renderPreview(f, $('.pv', body), { sanitize, highlight, getBlob: getFileBlob });
 }
 
 /* ============================================================== settings */
@@ -1231,7 +1231,7 @@ function openSettings(tab = 'general') {
           ${opt('auto', settings.sttEngine, 'Automatic')}${opt('browser', settings.sttEngine, 'Browser (Chrome/Edge/Safari)' + (stt.Rec ? '' : ' — unavailable'))}${opt('whisper', settings.sttEngine, 'Local Whisper (offline)' + (stt.whisper ? '' : ' — not installed'))}</select>
           <div class="help">Local Whisper: <code>pip install faster-whisper</code> then restart server.py</div></div>
         <div class="field"><label>Recognition language</label><input type="text" name="sttLang" value="${esc(settings.sttLang)}" placeholder="en-US, fr-CA, es-ES…"></div></div>`,
-    data: `<p class="muted" style="margin-top:0">Everything (chats, projects, files) is stored locally in this browser's IndexedDB. Nothing leaves your machine except requests to your Ollama server.</p>
+    data: `<p class="muted" style="margin-top:0">Chats, projects, files and settings are stored by the Ollama Studio server on your main computer (<code>data/studio.db</code>) and stay in sync on every device and browser you open it from. Nothing is sent anywhere else except to your Ollama server and the connectors you turn on.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-export>${icon('download', 16)}Export backup</button><button class="btn" data-import>${icon('upload', 16)}Import backup</button><button class="btn danger" data-wipe>${icon('trash', 16)}Delete all data</button></div>
       <div class="help" style="margin-top:8px">Backups include chats, projects and extracted file text (original binaries are not included).</div>
       <div class="section-title" style="font-size:15px">Keyboard shortcuts</div>
@@ -1265,9 +1265,9 @@ function openSettings(tab = 'general') {
       }
       $('[data-reset-colors]', el)?.addEventListener('click', () => { settings.colors = {}; saveSettings(); reopen(); });
       $('[data-logo-up]', el)?.addEventListener('click', () => pickFiles(async ([f]) => {
-        try { await setLogoFromFile(f); toast('Logo updated'); reopen(); } catch (e) { toast('Could not read that image: ' + e.message, 'err'); }
+        try { await setLogoFromFile(f); pushMeta('logo'); toast('Logo updated'); reopen(); } catch (e) { toast('Could not read that image: ' + e.message, 'err'); }
       }));
-      $('[data-logo-reset]', el)?.addEventListener('click', () => { resetLogo(); reopen(); });
+      $('[data-logo-reset]', el)?.addEventListener('click', () => { resetLogo(); pushMeta('logo'); reopen(); });
       $('[data-tts-test]', el)?.addEventListener('click', () => tts.speak('Hello! This is how I will sound when reading responses aloud.'));
       $('[data-export]', el)?.addEventListener('click', exportAll);
       $('[data-import]', el)?.addEventListener('click', () => { close(); importAll(); });
@@ -1295,7 +1295,7 @@ function importAll() {
       for (const p of data.projects || []) { await db.put('projects', p); n++; }
       for (const c of data.chats || []) { await db.put('chats', c); n++; }
       for (const f of data.files || []) { await db.put('files', f); n++; }
-      await loadData(); render(); toast(`Imported ${n} items`);
+      await syncPull(); render(); toast(`Imported ${n} items`);
     } catch (e) { toast('Import failed: ' + e.message, 'err'); }
   });
 }
@@ -1348,8 +1348,86 @@ async function loadModels(force = false) {
 }
 
 /* ============================================================== data & boot */
+const DEVICE_KEYS = ['baseUrl', 'ttsVoice', 'sttEngine']; // differ per device, never synced
 async function loadData() {
-  [S.chats, S.projects, S.files] = await Promise.all([db.all('chats'), db.all('projects'), db.all('files')]);
+  const snap = await db.changes(0);
+  S.seq = snap.seq;
+  S.chats = []; S.projects = []; S.files = [];
+  for (const c of snap.changes) applyChange(c);
+}
+
+/** Apply one change from the server feed to local state. Returns true if it touched what's on screen. */
+function applyChange(c) {
+  if (c.store === 'meta') {
+    if (c.deleted) return false;
+    (S.metaSeen ||= {})[c.id] = true;
+    if (c.id === 'settings') { for (const [k, v] of Object.entries(c.doc.values || {})) if (!DEVICE_KEYS.includes(k)) settings[k] = v; localStorage.setItem('os.settings', JSON.stringify(settings)); applyAppearance(settings); }
+    if (c.id === 'logo') { if (c.doc.data) localStorage.setItem('os.logo', c.doc.data); else resetLogo(); applyAppearance(settings); }
+    if (c.id === 'plugins') setPluginsState(c.doc.state || {});
+    return true;
+  }
+  const list = S[c.store]; if (!list) return false;
+  if (c.store === 'chats' && S.gen?.chatId === c.id) return false; // never clobber a reply being written here
+  const i = list.findIndex(x => x.id === c.id);
+  if (c.deleted) { if (i >= 0) list.splice(i, 1); }
+  else if (i >= 0) { const keep = list[i].data; list[i] = c.doc; if (keep && c.doc.blobId) list[i].data = keep; }
+  else list.push(c.doc);
+  return (S.view === 'chat' && c.id === S.chatId) || ['projects', 'project', 'files', 'chats'].includes(S.view) || (c.store === 'files' && S.previewId === c.id);
+}
+
+let syncing = false;
+async function syncPull() {
+  if (syncing) return;
+  syncing = true;
+  try {
+    const r = await db.changes(S.seq || 0);
+    let touched = false, any = false;
+    for (const c of r.changes) { if (db.isOwn(c.seq)) continue; any = true; touched = applyChange(c) || touched; }
+    S.seq = Math.max(S.seq || 0, r.seq);
+    if (any) {
+      const busy = S.gen || S.editingId || $('.modal-back') || document.activeElement?.closest?.('.project-layout, .page .searchbox');
+      if (touched && !busy) render(); else { renderSidebar(); renderTopbar(); }
+      if (S.chatId && !getChat()) navigate('#/new');
+    }
+    S.syncError = false;
+  } catch (e) { if (!S.syncError) console.warn('sync', e); S.syncError = true; }
+  syncing = false;
+}
+
+/** Push device-independent settings, the logo and connector setup to the server (debounced). */
+const metaTimers = {};
+function pushMeta(id) {
+  clearTimeout(metaTimers[id]);
+  metaTimers[id] = setTimeout(() => {
+    let doc;
+    if (id === 'settings') doc = { id, values: Object.fromEntries(Object.entries(settings).filter(([k]) => !DEVICE_KEYS.includes(k))) };
+    if (id === 'logo') { const l = localStorage.getItem('os.logo'); doc = { id, data: l || null }; }
+    if (id === 'plugins') doc = { id, state: getPluginsState() };
+    db.put('meta', doc).catch(e => toast('Could not save to the server: ' + e.message, 'err'));
+  }, 400);
+}
+
+/** One-time move of data saved by older versions (in this browser only) to the shared server storage. */
+async function migrateLegacy() {
+  if (localStorage.getItem('os.migrated')) return;
+  const old = await readLegacy();
+  const total = old ? old.projects.length + old.chats.length + old.files.length : 0;
+  if (total) {
+    toast(`Moving ${total} saved items from this browser to shared storage…`);
+    const have = (store, id) => S[store].some(x => x.id === id);
+    for (const store of ['projects', 'files', 'chats']) {
+      for (const rec of old[store]) {
+        if (have(store, rec.id)) continue;
+        try { await db.put(store, rec); S[store].push(rec); } catch (e) { console.warn('migrate', store, rec.id, e); }
+      }
+    }
+    toast('Done — your projects, chats and files are now synced across devices.');
+  }
+  // Share this browser's look & connectors too, unless the server already has them.
+  if (!S.metaSeen?.settings && localStorage.getItem('os.settings')) pushMeta('settings');
+  if (!S.metaSeen?.logo && localStorage.getItem('os.logo')) pushMeta('logo');
+  if (!S.metaSeen?.plugins && localStorage.getItem('os.plugins')) pushMeta('plugins');
+  localStorage.setItem('os.migrated', '1');
 }
 
 function bindGlobal() {
@@ -1390,11 +1468,19 @@ function bindGlobal() {
 
 async function boot() {
   applyAppearance(settings);
-  initPlugins({ getFiles: () => S.files, processFile, toast });
+  initPlugins({ getFiles: () => S.files, processFile, toast, onChange: () => pushMeta('plugins') });
   bindGlobal();
-  await loadData();
+  try { await loadData(); } catch (e) {
+    $('#view').innerHTML = `<div class="page"><div class="empty">Can't load your data from the Ollama Studio server: ${esc(e.message)}<br>Make sure <code>python3 server.py</code> is running.</div></div>`;
+    return;
+  }
   if (innerWidth < 760) app.classList.add('sb-collapsed');
   route();
+  await migrateLegacy();
+  route();
+  setInterval(syncPull, 4000);
+  window.addEventListener('focus', syncPull);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPull(); });
   await checkConnection();
   setInterval(checkConnection, 20000);
   setInterval(() => { if (S.connected) api.ps().then(r => { S.running = r.models || []; }).catch(() => {}); }, 30000);

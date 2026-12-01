@@ -4,7 +4,9 @@ import { esc } from './files.js';
 
 const STATE_KEY = 'os.plugins';
 const state = (() => { try { return JSON.parse(localStorage.getItem(STATE_KEY)) || {}; } catch { return {}; } })();
-const save = () => localStorage.setItem(STATE_KEY, JSON.stringify(state));
+const save = () => { localStorage.setItem(STATE_KEY, JSON.stringify(state)); ctx.onChange?.(); };
+export const getPluginsState = () => state;
+export function setPluginsState(obj) { for (const k of Object.keys(state)) delete state[k]; Object.assign(state, obj); localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
 export const pState = (id) => (state[id] ||= { enabled: false, config: {} });
 export function setEnabled(id, on) { pState(id).enabled = on; save(); }
 export function setConfig(id, cfg) { Object.assign(pState(id).config, cfg); save(); }

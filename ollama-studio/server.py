@@ -5,6 +5,7 @@ Ollama Studio - local server.
 * Serves the web UI from ./public
 * Proxies /ollama/* to your Ollama instance (no CORS setup needed), with streaming
 * Optional offline speech-to-text at /stt (requires `pip install faster-whisper`)
+* Shared storage for chats/projects/files/settings so all devices stay in sync - see storage.py
 * Connector backends (web search/fetch, webhooks, QuickBooks OAuth) - see integrations.py
 
 Usage:
@@ -22,6 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 import integrations
+import storage
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public")
 PORT = int(os.environ.get("PORT", "9000"))
@@ -68,7 +70,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.proxy()
         if self.path.startswith("/stt/status"):
             return self.send_json({"available": WHISPER_AVAILABLE, "model": WHISPER_MODEL})
-        if integrations.handle(self):
+        if integrations.handle(self) or storage.handle(self):
             return
         return self.static()
 
@@ -77,13 +79,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.proxy()
         if self.path.startswith("/stt"):
             return self.stt()
-        if integrations.handle(self):
+        if integrations.handle(self) or storage.handle(self):
+            return
+        self.send_error(404)
+
+    def do_PUT(self):
+        if storage.handle(self):
             return
         self.send_error(404)
 
     def do_DELETE(self):
         if self.path.startswith("/ollama/"):
             return self.proxy()
+        if storage.handle(self):
+            return
         self.send_error(404)
 
     def do_HEAD(self):

@@ -98,7 +98,7 @@ tailscale serve --bg --https=8443 9000
 ```
 
 Then open `https://<machine-name>.<your-tailnet>.ts.net:8443` on any device in your tailnet.
-(`--https=8443` keeps port 443 free for anything else you already publish with `tailscale serve`; 443 and 10000 also work.) Chats are stored per browser, so each device has its own history (use Settings → Data → Export/Import to copy it).
+(`--https=8443` keeps port 443 free for anything else you already publish with `tailscale serve`; 443 and 10000 also work.) All devices share the same chats and projects (see *Sync across devices*).
 
 ## Keyboard shortcuts
 
@@ -112,9 +112,17 @@ Then open `https://<machine-name>.<your-tailnet>.ts.net:8443` on any device in y
 | `Ctrl+U` | Attach files |
 | `Esc` | Stop generating / stop speaking |
 
+## Sync across devices
+
+Projects, chats, files (including the originals), settings, theme, logo and connector setup are stored by the server in `data/studio.db` on the computer running `server.py`. Every browser and device that opens the app (localhost, Tailscale, LAN) sees the same data, and changes show up on the others within a few seconds. Data from older versions (kept only in one browser) is moved over automatically the first time you open the new version in that browser.
+
+Per-device settings that are not synced: Ollama URL, TTS voice, speech engine. Microsoft 365 sign-in is per browser.
+
+**Back up** by copying the `data/` folder (or Settings → Data → Export backup).
+
 ## Privacy
 
-Chats, projects and files are stored in your browser (IndexedDB). Nothing is sent anywhere except to your Ollama server (and, if you use the browser's built-in speech recognition in Chrome, audio goes to Google — use local Whisper to stay fully offline).
+Chats, projects and files are stored on your own computer (`data/studio.db`). Nothing is sent anywhere except to your Ollama server (and, if you use the browser's built-in speech recognition in Chrome, audio goes to Google — use local Whisper to stay fully offline).
 
 ## Tips
 
@@ -126,6 +134,7 @@ Chats, projects and files are stored in your browser (IndexedDB). Nothing is sen
 ```
 server.py          static server + Ollama proxy + optional Whisper STT
 integrations.py    connector backends (web, webhooks, QuickBooks OAuth)
+storage.py         shared storage + change feed (SQLite in data/)
 public/index.html  app shell
 public/css/        styles (theme colours at the top of styles.css)
 public/js/app.js   UI, chats, projects, files page, models, settings

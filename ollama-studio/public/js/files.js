@@ -402,8 +402,9 @@ export async function processFile(file, { sttUrl } = {}) {
 }
 
 // ---------------------------------------------------------------------------------- preview
-export async function renderPreview(rec, el, { sanitize, highlight }) {
+export async function renderPreview(rec, el, { sanitize, highlight, getBlob }) {
   el.innerHTML = '';
+  if (!rec.data && getBlob && ['image', 'pdf'].includes(rec.kind)) await getBlob(rec).catch(() => null);
   const info = document.createElement('div');
   info.className = 'pv-info';
   const metaStr = Object.entries(rec.meta || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k}: ${v}`).join(' · ');
