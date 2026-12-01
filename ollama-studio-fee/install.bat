@@ -19,5 +19,5 @@ rem Only you (and Windows itself) can open the data folder.
 icacls data /inheritance:r /grant:r "%USERNAME%:(OI)(CI)F" "SYSTEM:(OI)(CI)F" >nul
 echo.
 echo Done. Double-click start.bat to run Fee Studio.
-echo To start it automatically when you log in, right-click install-autostart.ps1 and choose "Run with PowerShell".
+echo To start it automatically when you log in, double-click autostart-on.bat.
 pause

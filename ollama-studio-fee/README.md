@@ -8,6 +8,8 @@ Everything stays on this computer unless you switch on a connector (for example 
 
 ---
 
+**👉 Full step-by-step install guide for Windows: [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md)**
+
 ## 1. Install (once)
 
 You need **Python 3.9 or newer** ([python.org/downloads](https://www.python.org/downloads/), and tick *"Add python.exe to PATH"*) and **Ollama** running.
@@ -30,8 +32,8 @@ Forgot the password? Close the app, then in the folder run:
 
 ## 3. Start automatically when you log in (optional)
 
-Right-click **`install-autostart.ps1`** → *Run with PowerShell*. Fee Studio then starts in the background (no window) each time you log in to Windows. Its log goes to `data\server.log`.
-To undo: right-click **`uninstall-autostart.ps1`** → *Run with PowerShell*.
+Double-click **`autostart-on.bat`**. Fee Studio then starts in the background (no window) each time you log in to Windows. Its log goes to `data\server.log`.
+To undo: double-click **`autostart-off.bat`**.
 
 ## 4. Open it on a phone (Tailscale)
 
