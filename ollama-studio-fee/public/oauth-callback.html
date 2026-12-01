@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Signing in…</title>
+<body style="font-family:sans-serif;background:#eef2ec;display:grid;place-items:center;height:100vh;margin:0">
+<p id="m">Finishing sign-in…</p>
+<script>
+  // Sends the OAuth result back to the app tab (works even when the popup lost its opener).
+  const params = Object.fromEntries(new URLSearchParams(location.search));
+  try { new BroadcastChannel('fs-oauth').postMessage({ type: 'oauth-callback', params }); } catch (e) {}
+  document.getElementById('m').textContent = params.error ? 'Sign-in failed: ' + (params.error_description || params.error) : 'Signed in. You can close this window.';
+  setTimeout(() => window.close(), 800);
+</script>
+</body>

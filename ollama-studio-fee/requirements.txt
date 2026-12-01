@@ -1,0 +1,3 @@
+# Fee Studio core needs only the Python standard library (Python 3.9+).
+# Optional extras are installed by install.bat:
+#   requirements-voice.txt  - offline speech recognition (faster-whisper)
