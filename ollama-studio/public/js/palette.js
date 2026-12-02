@@ -29,6 +29,7 @@ export function openPalette(initial = '') {
     { icon: 'board', label: 'New whiteboard', run: () => A.newBoard() },
     { icon: 'meeting', label: 'Import a meeting', run: () => A.importMeeting() },
     { icon: 'columns', label: 'Compare models', run: () => A.navigate('#/compare') },
+    { icon: 'shield', label: 'Security check-up', run: () => A.navigate('#/security') },
     { icon: 'slash', label: 'New prompt', run: () => A.editPrompt() },
     ...['chats', 'projects', 'notes', 'tasks', 'meetings', 'boards', 'files', 'assistants', 'prompts', 'templates', 'memory', 'models', 'connectors'].map(v => ({ icon: { chats: 'chat', projects: 'folder', notes: 'note', tasks: 'task', meetings: 'meeting', boards: 'board', files: 'files', assistants: 'bot', prompts: 'slash', templates: 'layout', memory: 'brain', models: 'cpu', connectors: 'plug' }[v], label: 'Go to ' + v[0].toUpperCase() + v.slice(1), run: () => A.navigate('#/' + v) })),
     ...spaces().filter(s => s.id !== S.spaceId).map(s => ({ dot: s.color, label: `Switch to ${s.name}`, run: () => switchSpace(s.id) })),

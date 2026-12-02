@@ -51,13 +51,21 @@ On macOS / Linux, run `python3 server.py` instead.
 - Facts the assistant keeps in mind in every chat of a space, such as your company, preferences or key people.
 - The assistant suggests memories, and nothing is saved until you approve. You can edit, pause or delete any of them.
 
+### Security check-up
+- **More → Security → Run check-up** (about a minute). It checks **this PC, Ollama Studio and Fee Studio**:
+  - **Both apps:** does anything open without a password? Are forged requests from other websites refused? Can the app be reached straight from the network instead of only this PC? Can the read.ai webhook address be guessed? Is the sign-in cookie protected? Is password guessing blocked, even by someone faking their address? Is the password strong? Is the data folder private?
+  - **This PC:** open ports and the programs behind them, whether Ollama is exposed to the network, what Tailscale publishes (private serve vs public Funnel), Windows Firewall, Defender, updates, Remote Desktop, SMB1, UAC and disk encryption.
+- Each finding is rated **Risk / Check / Info / OK**, with plain-English steps to fix it. Making a data folder private is one click, after you confirm. Nothing else is changed for you.
+- **Ask the Security advisor**: an assistant that explains the report and what to fix first. It can also run a new check-up.
+- Runs automatically once a month (optional). It only looks at this computer and its own apps.
+
 ### Files
 Import almost anything: PDF (scanned pages are sent as images), Word, Excel/CSV, PowerPoint, OpenDocument, CAD (DXF, DWG, STL, OBJ, STEP, IGES), images, audio (transcribed with Whisper), code, ZIP and EPUB. Each file gets a full preview.
 
 ### Connectors (tools the assistant can use)
 | Connector | What it does |
 |---|---|
-| Calculator & clock, Files library, Tasks & notes, Memory, Meetings | Built in, no setup |
+| Calculator & clock, Files library, Tasks & notes, Memory, Meetings, Security check-up | Built in, no setup |
 | Web search & fetch | Searches the web and reads pages (no API key) |
 | **read.ai** | Receives meeting reports automatically |
 | **Telegram** | Chat with your assistant from your phone, by text or voice note. No public address needed |
@@ -86,10 +94,12 @@ config.py · auth.py · storage.py (SQLite + full-text search) · backup.py
 integrations.py    web search / fetch, webhooks, QuickBooks OAuth
 readai.py          read.ai webhook + meeting import, filing rules
 telegram_bot.py    Telegram bot (long polling)
+security.py        read-only security check-up of this PC, Ollama Studio and Fee Studio
 public/js/         app.js · chat.js · org.js · notes.js · tasks.js · meetings.js · boards.js · memory.js · compare.js · …
 public/vendor/     marked, DOMPurify, highlight.js, pdf.js, mammoth, SheetJS, JSZip, Excalidraw + React (all offline)
 tests/             mock Ollama + mock Telegram + browser tests:
                    python tests/run_e2e.py tests/e2e_phase1.cjs
                    python tests/run_e2e.py tests/e2e_new.cjs
+                   FEE_APP=../ollama-studio-fee python tests/run_e2e.py tests/e2e_security.cjs
                    python tests/migrate_check.py
 ```

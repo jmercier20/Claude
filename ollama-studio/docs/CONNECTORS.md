@@ -17,6 +17,7 @@ Anything that sends, creates or changes something outside the app asks for your 
 | **Web search & fetch** | DuckDuckGo search and reading web pages (via your computer, no account) | Ask "Search the web for today's CAD to EUR rate" |
 | **Memory** | Suggests facts to remember about you (you approve each one); everything is listed on **More → Memory** | Say "Remember that my fiscal year starts in April" |
 | **Meetings** | Searches and reads your meetings (read.ai and imported) | Ask "What were the action items from my last Acme meeting?" |
+| **Security check-up** | Reads or runs the read-only security check-up of this PC, Ollama Studio and Fee Studio | Pick the **Security advisor** assistant and ask "Is my setup safe?" |
 
 ## read.ai (meeting reports, automatic)
 

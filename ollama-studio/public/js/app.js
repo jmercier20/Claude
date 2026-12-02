@@ -21,6 +21,7 @@ import * as meetings from './meetings.js';
 import * as boards from './boards.js';
 import * as memory from './memory.js';
 import { renderCompare } from './compare.js';
+import * as security from './security.js';
 import { openSettings, backupNow } from './settings.js';
 
 const app = $('#app');
@@ -44,11 +45,12 @@ Object.assign(A, {
   removeRec: remove, deleteItems, askAbout, startWithAssistant,
   onSpaceChange: () => chat.updateComposer(),
   syncPull: () => syncPull(), attachFiles: (f) => chat.attachFiles(f), memoryContext: memory.memoryContext,
+  securitySettings: security.securitySettings,
   newBoard: boards.newBoard, importMeeting: meetings.importMeeting, readaiSetup: meetings.readaiSetup,
 });
 
 /* ============================================================== routing */
-const PAGES = ['projects', 'files', 'models', 'chats', 'connectors', 'notes', 'tasks', 'prompts', 'assistants', 'templates', 'meetings', 'boards', 'memory', 'compare'];
+const PAGES = ['projects', 'files', 'models', 'chats', 'connectors', 'notes', 'tasks', 'prompts', 'assistants', 'templates', 'meetings', 'boards', 'memory', 'compare', 'security'];
 export function navigate(hash) { if (location.hash !== hash) location.hash = hash; else route(); }
 function route() {
   const [, view = 'new', id] = location.hash.split('/');
@@ -84,9 +86,9 @@ function renderSidebar() {
   $('#new-chat').innerHTML = `<span class="plus">${icon('plus', 16)}</span>New chat`;
   const due = tasks.dueSoonCount();
   const nav = [['chats', 'chat', 'Chats'], ['projects', 'folder', 'Projects'], ['notes', 'note', 'Notes'], ['tasks', 'task', 'Tasks', due], ['meetings', 'meeting', 'Meetings'], ['boards', 'board', 'Whiteboards'], ['files', 'files', 'Files']];
-  const more = [['assistants', 'bot', 'Assistants'], ['prompts', 'slash', 'Prompts'], ['templates', 'layout', 'Templates'], ['memory', 'brain', 'Memory'], ['compare', 'columns', 'Compare models'], ['models', 'cpu', 'Models'], ['connectors', 'plug', 'Connectors']];
-  const btn = ([v, ic, label, badge]) => `<button data-view="${v}" class="nav-item ${S.view === v || (v === 'projects' && S.view === 'project') || (v === 'notes' && S.view === 'note') || (v === 'meetings' && S.view === 'meeting') || (v === 'boards' && S.view === 'board') ? 'active' : ''}">${icon(ic)}${label}${badge ? `<span class="nav-badge" title="Due today or overdue">${badge}</span>` : ''}</button>`;
-  const moreOpen = localStorage.getItem('fs.moreNav') === '1';
+  const more = [['assistants', 'bot', 'Assistants'], ['prompts', 'slash', 'Prompts'], ['templates', 'layout', 'Templates'], ['memory', 'brain', 'Memory'], ['compare', 'columns', 'Compare models'], ['security', 'shield', 'Security', S.securityRisks], ['models', 'cpu', 'Models'], ['connectors', 'plug', 'Connectors']];
+  const btn = ([v, ic, label, badge]) => `<button data-view="${v}" class="nav-item ${S.view === v || (v === 'projects' && S.view === 'project') || (v === 'notes' && S.view === 'note') || (v === 'meetings' && S.view === 'meeting') || (v === 'boards' && S.view === 'board') ? 'active' : ''}">${icon(ic)}${label}${badge ? `<span class="nav-badge" title="${v === 'security' ? 'Security risks found' : 'Due today or overdue'}">${badge}</span>` : ''}</button>`;
+  const moreOpen = localStorage.getItem('fs.moreNav') === '1' || ['memory', 'compare', 'security', 'models', 'connectors', 'assistants', 'prompts', 'templates'].includes(S.view);
   $('#sb-nav').innerHTML = nav.map(btn).join('') + `<button class="sb-more" data-more-toggle>${icon(moreOpen ? 'down' : 'right', 12)}More</button>${moreOpen ? `<div class="nav-more">${more.map(btn).join('')}</div>` : ''}`;
   for (const b of $$('#sb-nav [data-view]')) b.onclick = () => navigate('#/' + b.dataset.view);
   $('[data-more-toggle]').onclick = () => { localStorage.setItem('fs.moreNav', moreOpen ? '0' : '1'); renderSidebar(); };
@@ -137,7 +139,7 @@ function render() {
     models: pages.renderModels, connectors: pages.renderConnectors, notes: notes.renderNotes, note: notes.renderNote, tasks: tasks.renderTasks,
     prompts: prompts.renderPrompts, assistants: assistants.renderAssistants, templates: templates.renderTemplates,
     folder: org.renderFolder, smart: org.renderSmart, search: org.renderSearch,
-    meetings: meetings.renderMeetings, meeting: meetings.renderMeeting, boards: boards.renderBoards, board: boards.renderBoard, memory: memory.renderMemory, compare: renderCompare,
+    meetings: meetings.renderMeetings, meeting: meetings.renderMeeting, boards: boards.renderBoards, board: boards.renderBoard, memory: memory.renderMemory, compare: renderCompare, security: security.renderSecurity,
   };
   (views[S.view] || chat.renderChat)(v);
   org.renderBulkBar();
@@ -351,13 +353,15 @@ async function boot() {
   setSpace(S.spaceId);
   initPlugins({ getFiles: () => S.files.filter(f => inSpace(f)), processFile, toast, onChange: () => pushMeta('plugins'), space: () => S.spaceId, org: orgTools,
     meet: meetings.meetingTools, remember: (text, chat) => memory.addMemory(text, chat ? { type: 'chat', id: chat.id } : null).then(() => `Saved to memory: "${text}"`),
-    readaiSetup: meetings.readaiSetup, telegramSetup: () => import('./telegram.js').then(m => m.telegramSetup()) });
+    readaiSetup: meetings.readaiSetup, security: security.securityTools, securitySettings: security.securitySettings, telegramSetup: () => import('./telegram.js').then(m => m.telegramSetup()) });
   bindGlobal();
   try { await loadData(); } catch (e) {
     $('#view').innerHTML = `<div class="page"><div class="empty">Can't load your data from the Ollama Studio server: ${esc(e.message)}<br>Make sure Ollama Studio is running (start.bat), then reload this page.</div></div>`;
     return;
   }
   await seed().catch(e => console.warn('seed', e));
+  await security.ensureAssistant().catch(e => console.warn('security seed', e));
+  security.loadRiskCount().then(() => renderSidebar());
   if (!spaces().find(s => s.id === S.spaceId)) setSpace(spaces()[0].id); else setSpace(S.spaceId);
   if (!localStorage.getItem('fs.migrated')) {
     if (!S.metaSeen?.settings && localStorage.getItem('fs.settings')) pushMeta('settings');

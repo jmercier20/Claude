@@ -39,6 +39,10 @@ def conn():
     global _conn, HAS_FTS
     if _conn is None:
         _conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+        try:
+            os.chmod(DB_PATH, 0o600)  # private to you (Linux/macOS; Windows uses the folder permissions set by install.bat)
+        except OSError:
+            pass
         _conn.execute("PRAGMA journal_mode=WAL")
         _conn.execute("""CREATE TABLE IF NOT EXISTS records (
             store TEXT NOT NULL, id TEXT NOT NULL, doc TEXT, seq INTEGER NOT NULL, deleted INTEGER DEFAULT 0,

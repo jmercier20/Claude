@@ -29,6 +29,7 @@ import backup
 import integrations
 import readai
 import telegram_bot
+import security
 import storage
 
 OLLAMA = urlsplit(config.OLLAMA_HOST if "://" in config.OLLAMA_HOST else "http://" + config.OLLAMA_HOST)
@@ -114,7 +115,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/info":
             return self.send_json({"app": config.APP_NAME, "version": config.VERSION, "port": config.PORT, "ollama": OLLAMA.geturl(),
                                    "whisper": WHISPER_AVAILABLE, "fts": storage.HAS_FTS})
-        if integrations.handle(self) or readai.handle(self) or telegram_bot.handle(self) or backup.handle(self) or storage.handle(self):
+        if integrations.handle(self) or readai.handle(self) or telegram_bot.handle(self) or security.handle(self) or backup.handle(self) or storage.handle(self):
             return
         if self.command in ("GET", "HEAD"):
             return self.static(head=self.command == "HEAD")
@@ -237,6 +238,7 @@ def main():
     if WHISPER_AVAILABLE:
         telegram_bot.transcribe = lambda path: " ".join(s.text.strip() for s in get_whisper().transcribe(path, vad_filter=True)[0]).strip()
     telegram_bot.start()
+    security.scheduler()
     try:
         srv = ThreadingHTTPServer((config.HOST, config.PORT), Handler)
     except OSError:

@@ -87,6 +87,18 @@ Open `https://<computer-name>.<tailnet>.ts.net:10000` on the other device. Never
 4. **Whiteboards → Draw with AI:** "Flowchart of our client onboarding".
 5. **More → Connectors → Telegram:** chat with your assistant from your phone (2 minutes, free).
 6. **Ctrl+K:** search everything.
+7. **More → Security:** run the security check-up (see below).
+
+### Security check-up (this PC, Ollama Studio and Fee Studio)
+
+1. Sidebar **More → Security → Settings**:
+   - **Fee Studio address:** `http://127.0.0.1:9100` (already filled in).
+   - **Fee Studio folder:** click the suggested folder if one is shown, or type it, for example `C:\Apps\FeeStudio\ollama-studio-fee`.
+   - Optional: **Fee Studio password** and **Ollama Studio password**. These turn on the signed-in checks (cookie, forged requests, password strength). They are stored only on this PC.
+   - Optional: **test that password guessing gets blocked**. Afterwards, signing in from this PC is blocked for 5 minutes, but devices already signed in keep working.
+2. **Run check-up.** It takes about a minute. Some Windows checks (disk encryption) need administrator rights and are shown as *Info* otherwise.
+3. Read the **Risk** items first. Each one says what could happen and how to fix it. **Ask the Security advisor** explains the report in plain words.
+4. Fix, then run the check-up again to confirm.
 
 ### Connecting read.ai
 
@@ -122,4 +134,6 @@ Then restart Ollama Studio. With autostart, sign out of Windows and back in. Oth
 | Lost the setup code | Open `data\SETUP-CODE.txt` |
 | Forgot the password | In the `ollama-studio` folder: `.venv\Scripts\python server.py --set-password` |
 | read.ai meetings don't arrive | Click **Send a test meeting**. If that works, check the Funnel command and the URL pasted in read.ai |
+| Security: "Fee Studio is not running" | Start Fee Studio, or check its address in Security → Settings |
+| Can't sign in right after a security check-up | The password-guessing test blocks sign-in from this PC for 5 minutes. Wait, then sign in |
 | Telegram bot doesn't answer | Connectors → Telegram: is **Bot is on** ticked? The dialog shows the last problem, if any |

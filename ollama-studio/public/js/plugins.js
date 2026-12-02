@@ -426,7 +426,21 @@ const telegramPlugin = {
   tools: () => [],
 };
 
-export const PLUGINS = [utilities, library, organizer, memoryPlugin, meetingsPlugin, web, m365, quickbooks, telegramPlugin, webhooks];
+/* ================================================================ Security check-up */
+const securityPlugin = {
+  id: 'security', name: 'Security check-up', icon: 'shield', category: 'Built-in',
+  description: 'Lets the assistant read or run the read-only security check-up of this PC, Ollama Studio and Fee Studio, and explain the results. Used by the Security advisor assistant.',
+  setup: () => ctx.securitySettings?.(),
+  status: async () => { try { const d = await (await fetch('integrations/security/report')).json(); const c = d.report?.counts; return { connected: !!c, configured: true, account: c ? `${c.risk} risk · ${c.warn} to check` : '' }; } catch { return { connected: false }; } },
+  tools: () => [
+    { name: 'security_report', description: 'Read the latest security check-up report (this PC, Ollama Studio, Fee Studio): every finding with its level and how to fix it.',
+      parameters: { type: 'object', properties: {} }, run: () => ctx.security.report() },
+    { name: 'run_security_scan', description: 'Run a fresh read-only security check-up now (takes about a minute) and return the report.',
+      parameters: { type: 'object', properties: {} }, run: () => ctx.security.run() },
+  ],
+};
+
+export const PLUGINS = [utilities, library, organizer, memoryPlugin, meetingsPlugin, securityPlugin, web, m365, quickbooks, telegramPlugin, webhooks];
 export const getPlugin = (id) => PLUGINS.find(p => p.id === id);
 
 /** Tools from enabled plugins (or only the given plugin ids, e.g. an assistant's own list), tagged with their plugin. */

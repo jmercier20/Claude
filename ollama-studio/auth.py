@@ -163,11 +163,26 @@ def authorized(h):
     return bool(_valid_session(session_token(h))) or tailscale_allowed(h)
 
 
+GLOBAL_LIMIT = 30  # wrong passwords from ALL addresses together, per 5 minutes
+
+
 def _rate_limited(ip):
+    """Slow down password guessing: 8 wrong tries per address, and 30 in total (so faking addresses doesn't help)."""
     now = time.time()
-    recent = [t for t in _fails.get(ip, []) if now - t < 300]
-    _fails[ip] = recent
-    return len(recent) >= 8
+    for k in list(_fails):
+        _fails[k] = [t for t in _fails[k] if now - t < 300]
+        if not _fails[k]:
+            del _fails[k]
+    total = sum(len(v) for v in _fails.values())
+    return len(_fails.get(ip, [])) >= 8 or total >= GLOBAL_LIMIT
+
+
+def client_ip(h):
+    """The visitor's address. X-Forwarded-For is only believed when the request comes through a proxy on this PC
+    (tailscale serve); anyone else could write any address in that header."""
+    peer = h.client_address[0]
+    fwd = h.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+    return fwd if fwd and peer in ("127.0.0.1", "::1") else peer
 
 
 # ---------------------------------------------------------------- pages
@@ -227,7 +242,7 @@ def handle(h):
     if h.command == "POST" and h.headers.get("X-OS-Client") != "1":
         h.send_json({"error": "forbidden"}, 403)
         return True
-    ip = h.headers.get("X-Forwarded-For", "").split(",")[0].strip() or h.client_address[0]
+    ip = client_ip(h)
     try:
         if path == "/auth/status":
             ts = load().get("tailscale") or {}
