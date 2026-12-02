@@ -1,0 +1,6 @@
+# Private data and secrets - never committed
+data/
+.venv/
+__pycache__/
+*.pyc
+*.log

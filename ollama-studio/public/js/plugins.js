@@ -2,13 +2,20 @@
 // Each plugin: { id, name, icon, description, fields, status(), connect(), disconnect(), tools() }
 import { esc } from './files.js';
 
-const STATE_KEY = 'os.plugins';
+const STATE_KEY = 'fs.plugins';
 const state = (() => { try { return JSON.parse(localStorage.getItem(STATE_KEY)) || {}; } catch { return {}; } })();
 const save = () => { localStorage.setItem(STATE_KEY, JSON.stringify(state)); ctx.onChange?.(); };
 export const getPluginsState = () => state;
 export function setPluginsState(obj) { for (const k of Object.keys(state)) delete state[k]; Object.assign(state, obj); localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
 export const pState = (id) => (state[id] ||= { enabled: false, config: {} });
-export function setEnabled(id, on) { pState(id).enabled = on; save(); }
+// Connectors are switched on/off per space. Built-in helpers are on by default in every space.
+const DEFAULT_ON = ['utilities', 'library', 'organizer', 'memory', 'meetings'];
+export function isEnabled(id, space = ctx.space?.()) {
+  const st = pState(id);
+  const v = st.spaces?.[space];
+  return v === undefined ? DEFAULT_ON.includes(id) : !!v;
+}
+export function setEnabled(id, on, space = ctx.space?.()) { (pState(id).spaces ||= {})[space] = !!on; save(); }
 export function setConfig(id, cfg) { Object.assign(pState(id).config, cfg); save(); }
 
 let ctx = {};
@@ -26,8 +33,8 @@ const stripHtml = (h) => new DOMParser().parseFromString(h || '', 'text/html').b
 /** Wait for an OAuth popup to report back through BroadcastChannel (robust to COOP-severed openers). */
 function oauthPopup(url, match, timeout = 300000) {
   return new Promise((resolve, reject) => {
-    const ch = new BroadcastChannel('os-oauth');
-    const w = window.open(url, 'os-oauth', 'width=520,height=720');
+    const ch = new BroadcastChannel('fs-oauth');
+    const w = window.open(url, 'fs-oauth', 'width=520,height=720');
     if (!w) { ch.close(); return reject(new Error('Popup blocked — allow popups for this page.')); }
     const t = setTimeout(() => { ch.close(); reject(new Error('Sign-in timed out')); }, timeout);
     ch.onmessage = (e) => { if (e.data?.type === 'oauth-callback' && match(e.data)) { clearTimeout(t); ch.close(); resolve(e.data); } };
@@ -63,7 +70,7 @@ const utilities = {
 /* ================================================================ Files library */
 const library = {
   id: 'library', name: 'Files library', icon: 'files', category: 'Built-in',
-  description: 'Lets the model search and read any file you imported into Ollama Studio (Files page), not just the ones attached to the chat.',
+  description: 'Lets the assistant search and read the files in this space (Files page), not just the ones attached to the chat.',
   status: async () => ({ connected: true }),
   tools: () => [
     {
@@ -112,7 +119,7 @@ const web = {
 
 /* ================================================================ Microsoft 365 (Graph, browser PKCE) */
 const M365_SCOPES = 'openid profile offline_access User.Read Mail.Read Mail.Send Calendars.ReadWrite Files.Read.All Contacts.Read';
-const M365_KEY = 'os.m365.tokens';
+const M365_KEY = 'fs.m365.tokens';
 const m365Tokens = () => { try { return JSON.parse(localStorage.getItem(M365_KEY)) || null; } catch { return null; } };
 const m365Redirect = () => `${location.origin}/oauth-callback.html`;
 async function m365TokenRequest(form) {
@@ -342,16 +349,93 @@ const webhooks = {
   }),
 };
 
-export const PLUGINS = [utilities, library, web, m365, quickbooks, webhooks];
+
+/* ================================================================ Tasks & notes (built-in, uses the app's own data) */
+const organizer = {
+  id: 'organizer', name: 'Tasks & notes', icon: 'task', category: 'Built-in',
+  description: 'Lets the assistant list and search your tasks and notes, and propose new ones. Nothing is created until you approve it.',
+  status: async () => ({ connected: true }),
+  tools: () => [
+    {
+      name: 'list_tasks', description: "List the user's tasks in the current space. status: open (default), done or all. Optional due_before (YYYY-MM-DD) and query.",
+      parameters: { type: 'object', properties: { status: { type: 'string', enum: ['open', 'done', 'all'] }, due_before: { type: 'string' }, query: { type: 'string' } } },
+      run: (a) => ctx.org.listTasks(a),
+    },
+    {
+      name: 'create_task', write: true, verb: 'add a task', description: 'Add a task to the user\'s to-do list (the user approves first). Use for action items, reminders and follow-ups.',
+      parameters: { type: 'object', properties: { title: { type: 'string' }, due: { type: 'string', description: 'YYYY-MM-DD, optional' }, priority: { type: 'string', enum: ['high', 'medium', 'low', 'none'] }, notes: { type: 'string' } }, required: ['title'] },
+      confirm: (a) => `<div class="approve-card"><b>${esc(a.title)}</b>${a.due ? `<br>Due: ${esc(a.due)}` : ''}${a.priority && a.priority !== 'none' ? `<br>Priority: ${esc(a.priority)}` : ''}${a.notes ? `<br><span class="muted">${esc(a.notes)}</span>` : ''}</div>`,
+      run: (a, o) => ctx.org.createTask(a, o),
+    },
+    {
+      name: 'search_notes', description: "Search the user's notes in the current space by words. Returns titles, ids and snippets.",
+      parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+      run: (a) => ctx.org.searchNotes(a),
+    },
+    {
+      name: 'read_note', description: 'Read a note by id or exact title.',
+      parameters: { type: 'object', properties: { id: { type: 'string', description: 'Note id or title' } }, required: ['id'] },
+      run: (a) => ctx.org.readNote(a),
+    },
+    {
+      name: 'create_note', write: true, verb: 'save a note', description: 'Save a Markdown note for the user (the user approves first).',
+      parameters: { type: 'object', properties: { title: { type: 'string' }, body: { type: 'string', description: 'Markdown' } }, required: ['title', 'body'] },
+      confirm: (a) => `<div class="approve-card"><b>${esc(a.title)}</b><pre class="pv-text" style="margin-top:6px;max-height:220px">${esc(a.body)}</pre></div>`,
+      run: (a, o) => ctx.org.createNote(a, o),
+    },
+  ],
+};
+
+
+/* ================================================================ Meetings (read.ai) */
+const meetingsPlugin = {
+  id: 'meetings', name: 'Meetings & read.ai', icon: 'meeting', category: 'Meetings',
+  description: 'read.ai sends each meeting report (summary, action items, transcript) here automatically. The assistant can search and read your meetings: “what did we decide with Acme last week?”.',
+  setup: () => ctx.readaiSetup(),
+  status: async () => { try { const c = await (await fetch('integrations/readai/config')).json(); return { connected: c.received > 0, configured: true, account: c.received ? `${c.received} meeting${c.received === 1 ? '' : 's'} received` : '' }; } catch { return { connected: false }; } },
+  tools: () => [
+    { name: 'search_meetings', description: 'Search the user\'s meetings (read.ai and imported) by words, people or topics. Returns ids, dates and short summaries.',
+      parameters: { type: 'object', properties: { query: { type: 'string', description: 'Words, a person, a company… (empty = latest)' }, days: { type: 'integer', description: 'Only the last N days (optional)' } } },
+      run: (a) => ctx.meet.search(a) },
+    { name: 'read_meeting', description: 'Read one meeting in full: summary, action items, questions, notes and transcript.',
+      parameters: { type: 'object', properties: { id: { type: 'string', description: 'Meeting id or title' } }, required: ['id'] },
+      run: (a) => ctx.meet.read(a) },
+  ],
+};
+
+/* ================================================================ Memory */
+const memoryPlugin = {
+  id: 'memory', name: 'Memory', icon: 'brain', category: 'Built-in',
+  description: 'Lets the assistant suggest things to remember about you (preferences, people, recurring details). Nothing is saved until you approve. Manage everything on the Memory page.',
+  status: async () => ({ connected: true }),
+  tools: () => [
+    { name: 'remember', write: true, verb: 'remember something', description: 'Save a short, durable fact about the user or their work to long-term memory (only things useful in future chats). The user approves first.',
+      parameters: { type: 'object', properties: { fact: { type: 'string', description: 'One short sentence, e.g. "Prefers answers in bullet points"' } }, required: ['fact'] },
+      confirm: (a) => `<div class="approve-card">${esc(a.fact)}</div>`,
+      run: (a, o) => ctx.remember(a.fact, o?.chat) },
+  ],
+};
+
+/* ================================================================ Telegram */
+const telegramPlugin = {
+  id: 'telegram', name: 'Telegram', icon: 'plane', category: 'Messaging',
+  description: 'Chat with your assistant from the Telegram app on your phone, by text or voice note. Works without opening any port. Conversations show up here as chats.',
+  setup: () => ctx.telegramSetup(),
+  noSwitch: true,
+  status: async () => { try { const c = await (await fetch('integrations/telegram/config')).json(); return { connected: c.enabled && c.hasToken && !c.error, configured: c.hasToken, account: c.bot ? `@${c.bot}${c.paired ? ` · ${c.paired} paired` : ''}${c.enabled ? '' : ' · off'}` : '' }; } catch { return { connected: false }; } },
+  tools: () => [],
+};
+
+export const PLUGINS = [utilities, library, organizer, memoryPlugin, meetingsPlugin, web, m365, quickbooks, telegramPlugin, webhooks];
 export const getPlugin = (id) => PLUGINS.find(p => p.id === id);
 
-/** Tools from enabled plugins, tagged with their plugin. */
-export function activeTools() {
+/** Tools from enabled plugins (or only the given plugin ids, e.g. an assistant's own list), tagged with their plugin. */
+export function activeTools(only) {
   const out = [];
   for (const p of PLUGINS) {
-    if (!pState(p.id).enabled) continue;
+    if (only ? !only.includes(p.id) : !isEnabled(p.id)) continue;
     try { for (const t of p.tools()) out.push({ ...t, plugin: p }); } catch (e) { console.warn(p.id, e); }
   }
   return out;
 }
-export const enabledPlugins = () => PLUGINS.filter(p => pState(p.id).enabled);
+export const enabledPlugins = () => PLUGINS.filter(p => isEnabled(p.id));

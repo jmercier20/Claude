@@ -1,146 +1,95 @@
 # Ollama Studio
 
-A Claude-style chat interface for **any model running on [Ollama](https://ollama.com)** — light grey design with red highlights, projects, a file library, rich file import, and voice (TTS + STT).
+A private, organized AI assistant that runs on your own computer with **Ollama**. It looks and works like Claude's app, keeps your personal and business life apart, and stays in sync on every device you open it from.
 
-No build step and no npm install: plain HTML/JS plus a tiny Python server. All libraries are bundled in `public/vendor`, so it works fully offline.
+**Install or upgrade: [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md)** (about 10 minutes)
+
+---
 
 ## Quick start
 
-1. Install and start Ollama, then pull a model:
-   ```bash
-   ollama pull llama3.2
-   ```
-2. Start Ollama Studio (Python 3.8+):
-   ```bash
-   python3 server.py
-   ```
-   Windows: double-click `start.bat`. macOS/Linux: `./start.sh`.
-3. Open **http://localhost:9000**
+You need **Ollama** running and **Python 3.9+**.
 
-Ollama on another machine:
-```bash
-OLLAMA_HOST=http://192.168.1.50:11434 python3 server.py
-```
-Other options: `PORT=9000`, `PUBLIC_URL=https://pc.tailnet.ts.net` (when behind a proxy such as `tailscale serve`), `BIND=0.0.0.0` (expose on your LAN), `WHISPER_MODEL=small`.
+1. Double-click **`install.bat`** (once).
+2. Double-click **`start.bat`**. Your browser opens **http://localhost:9000**.
+3. The first time only, enter the **setup code** shown in the black window (also in `data\SETUP-CODE.txt`) and choose a password.
 
-## Features
+On macOS / Linux, run `python3 server.py` instead.
 
-**Chat**
-- Works with every Ollama model; switch model per chat from the composer
-- Streaming Markdown answers, syntax-highlighted code with Copy / Download / **live HTML & SVG preview**
-- Reasoning models (qwen3, deepseek-r1, gpt-oss…): collapsible "Thought process" + Think toggle
-- Vision models (gemma3, llava, qwen2.5vl…): attach or paste images
-- Stop, regenerate, edit & resend, copy, tokens/s stats
-- Automatic chat titles, star/rename/move/delete, export to Markdown or JSON, full-text chat search
+## What it can do
 
-**Projects**
-- Group chats by project
-- Project **instructions** (custom system prompt) and **knowledge files** shared by every chat in the project
-- Context-usage bar so you know how much fits in the model's context window
+### Chat
+- Works with every Ollama model. Answers stream in, with code highlighting, copy, a live HTML/SVG preview, and stop / regenerate / edit.
+- Reasoning models show their thought process; vision models can see your images.
+- **Assistants:** personas such as *Email writer* or *Bookkeeper*, each with its own instructions, model, files and connectors.
+- **Prompt library:** type `/` in the message box. Built-in commands: `/task`, `/note`, `/tasks`.
+- **Compare models:** ask up to three models at once and keep the best answer.
+- **Voice:** dictate, read answers aloud, or have a hands-free conversation. Optional offline Whisper.
 
-**Files** — import almost anything (drag & drop, paste, or the + button)
+### Organization
+- **Spaces:** *Personal* and *Business*, and you can add more. Each space has its own chats, notes, tasks, files, meetings, boards, memory, connectors and instructions.
+- **Folders** (nested), **tags**, **colors**, **pins**, **favorites**, **archive** and **bulk actions** on everything.
+- **Smart folders:** saved searches such as *Business · #client-acme · last 30 days*.
+- **Ctrl+K:** search everything (titles and contents) and run any command.
+- **Projects:** instructions plus knowledge files shared by every chat in the project.
+- **Notes** (Markdown), **Tasks** (due dates, priorities, quick-add like `Call Bob friday !high`), and **Templates**.
 
-| Type | Formats | What the model gets |
-|---|---|---|
-| PDF | .pdf | Text per page; scanned PDFs → page images for vision models |
-| Word / text docs | .docx, .odt, .rtf, (.doc best effort) | Full text, formatted preview |
-| Spreadsheets | .xlsx, .xls, .xlsm, .ods, .csv, .tsv | Every sheet as CSV, table preview |
-| Presentations | .pptx, .odp | Slide text + speaker notes |
-| CAD | .dxf, .stl, .obj, .step/.stp, .iges/.igs, .ifc, .dwg, G-code | DXF: layers, entities, extents, texts + 2D drawing preview. STL/OBJ: size, area, volume + 3D wireframe preview. STEP/IGES/IFC: header, parts, entity counts. DWG: version + strings (export to DXF for full geometry) |
-| Images | .png, .jpg, .webp, .gif, .svg… | Image (vision models) |
-| Code & text | 80+ extensions, .md, .json, .xml, .html, .log… | Raw text, highlighted preview |
-| Archives / ebooks | .zip, .epub | File list + contents of text files |
-| Audio | .mp3, .wav, .m4a… | Transcript (with local Whisper) |
+### Meetings and read.ai
+- read.ai sends each meeting report automatically: summary, action items, key questions, topics, chapters, transcript with speakers, and a link to the report.
+- **Filing rules**, for example: meetings with `acme.com` go to *Business*, tagged `#client-acme`.
+- **Import** any transcript: paste text, or choose a TXT, VTT/SRT captions, Word, PDF or read.ai JSON file. It's summarized with AI.
+- Turn **action items into tasks** (you review them first), **ask about a meeting** in chat, save it as a note, and search inside the transcript.
+- The assistant can **search all your meetings**, for example: "What did we decide with Acme in November?"
 
-- **Files page**: every file you've imported, searchable by name *and* content, filter by type, preview, download, re-attach, or add to a project
-- **Side panel** (`Ctrl+.`): files in the current chat / project + full preview (PDF pages, sheets, Word, CAD drawings, images, code)
+### Whiteboards
+- A full **Excalidraw** hand-drawn whiteboard, built in and working offline: shapes, arrows, text, drawing, images and its library.
+- **Draw with AI:** describe a flowchart, org chart, mind map or timeline, and it's drawn and laid out for you.
+- **Send to chat**, which includes the picture and its labels so any model can read it. Download as PNG, SVG or `.excalidraw`.
+- Boards are filed, tagged and searchable like everything else, including the text written on them.
 
-**Voice**
-- **Text-to-speech**: read any answer aloud, or auto-read every answer; choose voice, speed, pitch
-- **Speech-to-text**: mic button to dictate
-- **Voice conversation mode** (headphones button): talk hands-free — it listens, sends when you pause, speaks the answer while it streams, then listens again
-- Uses the browser's speech engine (Chrome / Edge / Safari). For **offline** recognition in any browser:
-  ```bash
-  pip install faster-whisper
-  ```
-  then restart `server.py` and choose "Local Whisper" in Settings → Voice (audio files also get transcribed automatically).
+### Memory
+- Facts the assistant keeps in mind in every chat of a space, such as your company, preferences or key people.
+- The assistant suggests memories, and nothing is saved until you approve. You can edit, pause or delete any of them.
 
-**Appearance & branding** (Settings → Appearance)
-- 8 theme presets (Grey & red, HAL 9000, Dark, Red sidebar, Warm paper, Ocean blue, Forest, High contrast)
-- Pick any colour: background, sidebar/menu background & text, cards/panels, composer/inputs/dropdowns, text, highlight, your message bubble, borders
-- Fonts for interface, responses and headings; response text size; chat width
-- Upload your own logo (also becomes the browser tab icon), rename the app, give the assistant a display name, custom greeting
+### Files
+Import almost anything: PDF (scanned pages are sent as images), Word, Excel/CSV, PowerPoint, OpenDocument, CAD (DXF, DWG, STL, OBJ, STEP, IGES), images, audio (transcribed with Whisper), code, ZIP and EPUB. Each file gets a full preview.
 
-**Connectors (plugins)** — sidebar → Connectors. Tool-capable models (qwen3, llama3.1/3.2, mistral, gpt-oss…) call them automatically; anything that sends or changes data asks for your approval first.
-
-| Connector | What the model can do | Setup |
-|---|---|---|
-| Calculator & clock | Exact math, current date/time | none |
-| Files library | Search/read every file you imported | none |
-| Web search & fetch | DuckDuckGo search, read web pages | none |
-| Microsoft 365 | Search/read/send Outlook mail, list/create calendar events, search contacts, search/read OneDrive & SharePoint files | Register a free app in Microsoft Entra (steps shown in the app), paste the Client ID, Connect |
-| QuickBooks Online | Query customers, invoices, bills, payments, items, accounts…; P&L, balance sheet, cash flow, aging reports (read-only) | Create an app at developer.intuit.com (steps shown in the app), paste Client ID + Secret, Connect |
-| Custom webhooks & APIs | Any HTTP endpoint becomes a tool: Zapier, Make, n8n, Power Automate, Slack, Trello, Notion, your own API… | Add URL, method, parameters |
-
-Connector secrets (QuickBooks) are stored only on your computer in `data/integrations.json`; Microsoft sign-in tokens stay in your browser.
-
-**Models page**: pull models with progress, see what's loaded in memory (unload it), view details, delete, set the default. Badges show vision / thinking / tools support.
-
-**Settings**: Ollama URL & connection test, default model, global system prompt, temperature / top-p / top-k / context size / max tokens / seed / keep-alive, voice options, backup export / import, wipe data.
-
-## Use it from other devices (Tailscale)
-
-Keep the server on localhost and let Tailscale publish it with HTTPS (needed for the microphone and Microsoft sign-in):
-
-```bash
-python3 server.py                      # runs on http://localhost:9000
-tailscale serve --bg --https=8443 9000
-```
-
-Then open `https://<machine-name>.<your-tailnet>.ts.net:8443` on any device in your tailnet.
-(`--https=8443` keeps port 443 free for anything else you already publish with `tailscale serve`; 443 and 10000 also work.) All devices share the same chats and projects (see *Sync across devices*).
-
-## Keyboard shortcuts
-
-| Keys | Action |
+### Connectors (tools the assistant can use)
+| Connector | What it does |
 |---|---|
-| `Enter` / `Shift+Enter` | Send / new line |
-| `Ctrl+Shift+O` | New chat |
-| `Ctrl+K` | Search chats |
-| `Ctrl+B` | Toggle sidebar |
-| `Ctrl+.` | Toggle files/preview panel |
-| `Ctrl+U` | Attach files |
-| `Esc` | Stop generating / stop speaking |
+| Calculator & clock, Files library, Tasks & notes, Memory, Meetings | Built in, no setup |
+| Web search & fetch | Searches the web and reads pages (no API key) |
+| **read.ai** | Receives meeting reports automatically |
+| **Telegram** | Chat with your assistant from your phone, by text or voice note. No public address needed |
+| Microsoft 365 | Outlook mail, calendar, contacts, OneDrive |
+| QuickBooks Online | Customers, invoices and reports (read-only) |
+| Custom webhooks | Anything else, through Zapier, Make, n8n, Power Automate or your own API |
 
-## Sync across devices
+Anything that **sends, changes or creates** something outside the app asks for your approval first. Setup steps for each connector: [docs/CONNECTORS.md](docs/CONNECTORS.md).
 
-Projects, chats, files (including the originals), settings, theme, logo and connector setup are stored by the server in `data/studio.db` on the computer running `server.py`. Every browser and device that opens the app (localhost, Tailscale, LAN) sees the same data, and changes show up on the others within a few seconds. Data from older versions (kept only in one browser) is moved over automatically the first time you open the new version in that browser.
+### Everything else
+- **Sign-in:** one password, and you stay signed in for 6 months per device. Optional sign-in with your Tailscale account.
+- **Sync:** every browser and device sees the same data within seconds.
+- **Backups:** daily automatic backups (kept 14 days), plus *Back up now*, *Download* and *Restore* in Settings.
+- **Appearance:** 10 themes including *HAL 9000*, any colors, fonts, text size, your own logo, the app name and the assistant's name.
+- **Install as an app on your phone**, with a layout that fits phones.
 
-Per-device settings that are not synced: Ollama URL, TTS voice, speech engine. Microsoft 365 sign-in is per browser.
+## Where your data is
 
-**Back up** by copying the `data/` folder (or Settings → Data → Export backup).
+Everything is in the **`data`** folder next to `server.py`: the database, settings, connector secrets and backups. It never leaves your computer, except for requests to Ollama and to connectors you switch on. To move the app to a new computer, copy the whole folder.
 
-## Privacy
-
-Chats, projects and files are stored on your own computer (`data/studio.db`). Nothing is sent anywhere except to your Ollama server (and, if you use the browser's built-in speech recognition in Chrome, audio goes to Google — use local Whisper to stay fully offline).
-
-## Tips
-
-- Large documents: raise **Context window** in Settings → Model (e.g. 32k) and the model's memory use grows accordingly.
-- Connecting straight to Ollama without `server.py` (e.g. Settings URL `http://localhost:11434`) requires starting Ollama with `OLLAMA_ORIGINS=*`.
-
-## Project layout
+## For the technically curious
 
 ```
-server.py          static server + Ollama proxy + optional Whisper STT
-integrations.py    connector backends (web, webhooks, QuickBooks OAuth)
-storage.py         shared storage + change feed (SQLite in data/)
-public/index.html  app shell
-public/css/        styles (theme colours at the top of styles.css)
-public/js/app.js   UI, chats, projects, files page, models, settings
-public/js/files.js file parsers & previews (PDF, Office, CAD, …)
-public/js/speech.js TTS / STT
-public/js/plugins.js connectors / tools
-public/js/appearance.js themes, colours, fonts, branding
-public/vendor/     marked, DOMPurify, highlight.js, pdf.js, mammoth, SheetJS, JSZip
+server.py          web server: sign-in check, static files, Ollama proxy, speech-to-text
+config.py · auth.py · storage.py (SQLite + full-text search) · backup.py
+integrations.py    web search / fetch, webhooks, QuickBooks OAuth
+readai.py          read.ai webhook + meeting import, filing rules
+telegram_bot.py    Telegram bot (long polling)
+public/js/         app.js · chat.js · org.js · notes.js · tasks.js · meetings.js · boards.js · memory.js · compare.js · …
+public/vendor/     marked, DOMPurify, highlight.js, pdf.js, mammoth, SheetJS, JSZip, Excalidraw + React (all offline)
+tests/             mock Ollama + mock Telegram + browser tests:
+                   python tests/run_e2e.py tests/e2e_phase1.cjs
+                   python tests/run_e2e.py tests/e2e_new.cjs
+                   python tests/migrate_check.py
 ```

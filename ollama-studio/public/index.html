@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ollama Studio</title>
+  <meta name="theme-color" content="#c62828">
   <link rel="icon" type="image/png" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/logo.png">
   <link rel="stylesheet" href="vendor/highlight-github.min.css">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/studio.css">
   <script src="vendor/marked.min.js"></script>
   <script src="vendor/purify.min.js"></script>
   <script src="vendor/highlight.min.js"></script>
@@ -19,21 +21,17 @@
         <button class="icon-btn" id="sb-toggle" title="Toggle sidebar (Ctrl+B)"></button>
         <div class="brand"><span class="logo"></span><span class="brand-name">Ollama Studio</span></div>
       </div>
+      <div id="sb-space"></div>
+      <button class="sb-search" id="sb-search" title="Search everything and run commands (Ctrl+K)"></button>
       <button class="new-chat" id="new-chat"></button>
-      <nav class="sb-nav">
-        <button data-view="chats" class="nav-item"></button>
-        <button data-view="projects" class="nav-item"></button>
-        <button data-view="files" class="nav-item"></button>
-        <button data-view="models" class="nav-item"></button>
-        <button data-view="connectors" class="nav-item"></button>
-      </nav>
-      <div class="sb-section" id="sb-starred-wrap"><div class="sb-label">Starred</div><div id="sb-starred"></div></div>
-      <div class="sb-section grow"><div class="sb-label">Recents</div><div id="sb-recents"></div></div>
+      <nav class="sb-nav" id="sb-nav"></nav>
+      <div class="sb-scroll" id="sb-scroll"></div>
       <div class="sb-foot">
         <button class="nav-item" id="open-settings"></button>
         <div class="conn" id="conn" title="Ollama connection"><span class="dot"></span><span class="conn-text">Connecting…</span></div>
       </div>
     </aside>
+    <div id="scrim"></div>
 
     <main id="main">
       <header id="topbar">

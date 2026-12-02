@@ -1,0 +1,1 @@
+Excalidraw 0.17.6 (MIT, https://github.com/excalidraw/excalidraw) and React 18.2.0 (MIT), vendored for offline use.

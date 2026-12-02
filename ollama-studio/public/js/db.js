@@ -5,6 +5,7 @@ const ownSeqs = new Set(); // changes written by this tab (ignored when they com
 
 async function req(method, path, body, headers = {}) {
   const r = await fetch(path, { method, headers: { ...H, ...headers }, body });
+  if (r.status === 401) { location.href = 'login'; throw new Error('Not signed in'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw new Error(j.error || `${method} ${path} failed (${r.status})`);
   return j;
@@ -33,6 +34,7 @@ export const db = {
   /** All changes after `since` (0 = full snapshot). */
   async changes(since = 0) {
     const r = await fetch(`data/changes?since=${since}`);
+    if (r.status === 401) { location.href = 'login'; throw new Error('Not signed in'); }
     if (!r.ok) throw new Error('Sync failed (' + r.status + ')');
     return r.json();
   },
@@ -47,19 +49,6 @@ export async function getFileBlob(f) {
   if (!r.ok) return null;
   f.data = await r.blob();
   return f.data;
-}
-
-/** Read data saved by older versions (browser-only IndexedDB) so it can be moved to the server once. */
-export async function readLegacy() {
-  if (!window.indexedDB) return null;
-  try {
-    if (indexedDB.databases && !(await indexedDB.databases()).some(d => d.name === 'ollama-studio')) return null;
-    const idb = await new Promise((res, rej) => { const r = indexedDB.open('ollama-studio', 1); r.onupgradeneeded = () => { for (const s of ['projects', 'chats', 'files']) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    const all = (s) => new Promise((res) => { const q = idb.transaction(s).objectStore(s).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); });
-    const out = { projects: await all('projects'), chats: await all('chats'), files: await all('files') };
-    idb.close();
-    return out;
-  } catch { return null; }
 }
 
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));

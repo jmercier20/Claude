@@ -14,6 +14,8 @@ export const COLOR_KEYS = [
 ];
 
 export const THEMES = {
+  sage: { name: 'Sage', colors: { bg: '#eef2ec', sidebar: '#dfe8dc', sidebarText: '#2f3d33', surface: '#f7f9f5', surface2: '#ffffff', text: '#1c2620', accent: '#4f7a5f', userBubble: '#dbe6d6', border: '#cfdacb' } },
+  sagedark: { name: 'Sage night', colors: { bg: '#161c18', sidebar: '#10150f', sidebarText: '#cfdccf', surface: '#1d241f', surface2: '#232b25', text: '#e6ede6', accent: '#7fb08f', userBubble: '#2a3a2f', border: '#344037' } },
   classic: { name: 'Grey & red', colors: { bg: '#ececec', sidebar: '#e3e3e3', sidebarText: '#3d3d3d', surface: '#f7f7f7', surface2: '#ffffff', text: '#1d1d1d', accent: '#c62828', userBubble: '#dcdcdc', border: '#d4d4d4' } },
   hal: { name: 'HAL 9000', colors: { bg: '#121212', sidebar: '#0a0a0a', sidebarText: '#c9c9c9', surface: '#1a1a1a', surface2: '#202020', text: '#ececec', accent: '#ff2a1a', userBubble: '#3a1512', border: '#353535' } },
   dark: { name: 'Dark', colors: { bg: '#1f1f1f', sidebar: '#171717', sidebarText: '#d0d0d0', surface: '#262626', surface2: '#2e2e2e', text: '#ececec', accent: '#e04848', userBubble: '#3a3a3a', border: '#3d3d3d' } },
@@ -37,7 +39,7 @@ export const APPEARANCE_DEFAULTS = {
   appName: 'Ollama Studio', assistantName: '', showAvatar: true, greetingText: '',
 };
 
-const LOGO_KEY = 'os.logo';
+const LOGO_KEY = 'fs.logo';
 export const getLogo = () => { try { return localStorage.getItem(LOGO_KEY) || 'img/logo.png'; } catch { return 'img/logo.png'; } };
 export const hasCustomLogo = () => getLogo() !== 'img/logo.png';
 export function resetLogo() { localStorage.removeItem(LOGO_KEY); }
@@ -56,7 +58,7 @@ export async function setLogoFromFile(file) {
 }
 
 export function themeColors(settings) {
-  return { ...THEMES.classic.colors, ...(THEMES[settings.theme]?.colors || {}), ...(settings.colors || {}) };
+  return { ...THEMES.sage.colors, ...(THEMES[settings.theme]?.colors || {}), ...(settings.colors || {}) };
 }
 function luminance(hex) {
   const m = hex.replace('#', '').match(/.{2}/g); if (!m) return 1;
@@ -79,6 +81,7 @@ export function applyAppearance(settings) {
   root.setProperty('--chat-size', (+settings.chatSize || 16.5) + 'px');
   root.setProperty('--chat-w', (+settings.chatWidth || 760) + 'px');
   document.title = settings.appName || 'Ollama Studio';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', c.accent);
   let fav = document.querySelector('link[rel=icon]');
   if (!fav) { fav = document.createElement('link'); fav.rel = 'icon'; document.head.appendChild(fav); }
   const logo = getLogo();

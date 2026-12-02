@@ -1,15 +1,15 @@
 :root {
   /* Base colours: overridden at runtime by Settings → Appearance */
-  --bg: #ececec;            /* main background */
-  --bg-2: #e3e3e3;          /* sidebar / menu */
+  --bg: #eef2ec;            /* main background */
+  --bg-2: #dfe8dc;          /* sidebar / menu */
   --sb-text: #4a4a4a;       /* sidebar text */
   --surface: #f7f7f7;       /* cards, panels, dialogs */
   --surface-2: #ffffff;     /* composer, inputs, menus */
   --text: #1d1d1d;
-  --accent: #c62828;        /* highlights */
+  --accent: #4f7a5f;        /* highlights */
   --on-accent: #ffffff;
-  --user-bubble: #dcdcdc;
-  --border: #d4d4d4;
+  --user-bubble: #dbe6d6;
+  --border: #cfdacb;
   /* Derived colours */
   --text-2: color-mix(in srgb, var(--text) 76%, var(--bg));
   --muted: color-mix(in srgb, var(--text) 54%, var(--bg));

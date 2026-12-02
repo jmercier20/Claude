@@ -1,0 +1,125 @@
+# Installing Ollama Studio on Windows
+
+**"Terminal"** means **PowerShell**: press the Windows key, type `PowerShell`, press Enter.
+Type one command at a time, press Enter, and check the result before going on.
+
+Pick **A** if you already run Ollama Studio. Pick **B** for a first install.
+
+---
+
+## A. Upgrade your existing Ollama Studio (keeps all your data)
+
+Your chats, projects, files and settings stay as they are. The new version opens them automatically.
+
+**1. Stop the running Ollama Studio.**
+Close its black window, or press **Ctrl+C** in it.
+
+**2. Get the new version.** In the terminal, go to the folder you cloned. If you don't remember where it is, find the folder that contains `ollama-studio`:
+```bash
+cd C:\path\to\Claude
+```
+```bash
+git pull
+```
+✅ It lists the files that changed.
+
+**3. Install (once).**
+Open the `ollama-studio` folder in File Explorer and double-click **`install.bat`**.
+- If Windows says "Windows protected your PC": click **More info → Run anyway**.
+- When it asks about **offline speech recognition**, press **Y** (recommended: voice chat and Telegram voice notes, about 300 MB) or **N**.
+- ✅ It ends with **"Done."**
+
+**4. Start it and create your password.**
+1. Double-click **`start.bat`**. A black window opens. Keep it open.
+2. In that window, find **FIRST-TIME SETUP** and the code under it (like `A1B2-C3D4-E5F6`). The code is also in `data\SETUP-CODE.txt`.
+3. The browser opens **http://localhost:9000**. Enter the code and choose a password (8+ characters).
+4. ✅ Your old chats and projects are there, in the **Personal** space.
+
+**5. Your other devices.** Nothing to change in Tailscale: the same address as before still works. Open it, sign in once with the new password, and you stay signed in for 6 months.
+
+**6. Start automatically at login (optional).** Close the black window, then double-click **`autostart-on.bat`**.
+
+That's it. Skip to **C. First things to try**.
+
+---
+
+## B. First install
+
+**1. Check the basics.**
+```bash
+curl.exe http://localhost:11434/api/version
+```
+✅ Shows `{"version":...}` (Ollama is running). ❌ Start the Ollama app first.
+```bash
+py --version
+```
+✅ Shows `Python 3.9` or newer. ❌ Install Python from https://www.python.org/downloads/ and tick **"Add python.exe to PATH"** on the first screen.
+```bash
+netstat -ano | findstr :9000
+```
+✅ Prints nothing (port 9000 is free).
+
+**2. Download.**
+```bash
+git clone --branch claude/intelligent-wozniak-2ae8t6 --single-branch https://github.com/jmercier20/Claude.git C:\Apps\Claude
+```
+The app is in **`C:\Apps\Claude\ollama-studio`**. Without Git: on GitHub, open that branch, then **Code → Download ZIP** and extract it.
+
+**3. Install, start and create your password:** same as **A**, steps 3, 4 and 6.
+
+**4. Open it on your phone or another computer (Tailscale).** Look first, change nothing:
+```bash
+tailscale serve status
+```
+Then publish Ollama Studio on a port that is **not** already in that list (here 10000):
+```bash
+tailscale serve --bg --https=10000 9000
+```
+Open `https://<computer-name>.<tailnet>.ts.net:10000` on the other device. Never run `tailscale serve reset`, because it removes your other apps too.
+
+---
+
+## C. First things to try (5 minutes)
+
+1. **Settings → General:** your name and default model.
+2. Sidebar **Personal ▾:** switch to **Business** and set its instructions (company name, tone, currency).
+3. **Meetings → read.ai setup:** connect read.ai (see below), or **Import meeting** to try it with a transcript.
+4. **Whiteboards → Draw with AI:** "Flowchart of our client onboarding".
+5. **More → Connectors → Telegram:** chat with your assistant from your phone (2 minutes, free).
+6. **Ctrl+K:** search everything.
+
+### Connecting read.ai
+
+read.ai is on the internet, so it needs an address that reaches **only** the read.ai webhook, not the rest of your app. Tailscale **Funnel** does this.
+1. In Ollama Studio: **Meetings → read.ai setup**. Copy the `tailscale funnel …` command it shows and run it in the terminal. The first time, Tailscale may ask you to allow Funnel in its admin page.
+2. Type your Funnel address (like `https://my-pc.my-tailnet.ts.net`) in the box. The **webhook URL** updates.
+3. In read.ai: **Account settings → Integrations → Webhooks → Add**, and paste the webhook URL. Webhooks need a read.ai Pro plan or higher.
+4. Back in Ollama Studio, click **Send a test meeting** to check that your side works. After your next real meeting, the report appears on **Meetings** by itself.
+5. Optional: add **filing rules** (for example `acme.com` → Business, tag `client-acme`).
+
+To stop: `tailscale funnel --https=443 --set-path=/hooks/readai off`.
+
+---
+
+## Updating later
+
+```bash
+cd C:\path\to\Claude
+```
+```bash
+git pull
+```
+Then restart Ollama Studio. With autostart, sign out of Windows and back in. Otherwise close the black window and run `start.bat`. Your data in `data\` is kept.
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `install.bat`: "Python 3.9+ is required" | Install Python (step B1), then run `install.bat` again |
+| "This site can't be reached" on localhost:9000 | Ollama Studio isn't running. Run `start.bat` and read the black window |
+| "Port 9000 is already in use" | It's probably already running (autostart). Just open http://localhost:9000 |
+| Yellow banner "Ollama isn't answering" | Start the Ollama app. Notes, tasks, meetings and boards still work meanwhile |
+| Lost the setup code | Open `data\SETUP-CODE.txt` |
+| Forgot the password | In the `ollama-studio` folder: `.venv\Scripts\python server.py --set-password` |
+| read.ai meetings don't arrive | Click **Send a test meeting**. If that works, check the Funnel command and the URL pasted in read.ai |
+| Telegram bot doesn't answer | Connectors → Telegram: is **Bot is on** ticked? The dialog shows the last problem, if any |

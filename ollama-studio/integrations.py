@@ -21,8 +21,10 @@ import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
-STORE_PATH = os.path.join(DATA_DIR, "integrations.json")
+import config
+
+DATA_DIR = config.DATA_DIR
+STORE_PATH = config.data_path("integrations.json")
 _lock = threading.Lock()
 UA = "Mozilla/5.0 (compatible; OllamaStudio/1.0)"
 MAX_BYTES = 5 * 1024 * 1024
@@ -38,15 +40,7 @@ def load_store():
 
 
 def save_store(store):
-    os.makedirs(DATA_DIR, exist_ok=True)
-    tmp = STORE_PATH + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(store, f, indent=2)
-    try:
-        os.chmod(tmp, 0o600)
-    except Exception:
-        pass
-    os.replace(tmp, STORE_PATH)
+    config.write_private(STORE_PATH, json.dumps(store, indent=2))
 
 
 # ---------------------------------------------------------------- http helpers
@@ -183,7 +177,7 @@ def qb_save(cfg):
 
 def qb_redirect_uri(headers):
     """Callback URL as seen by the browser (works behind `tailscale serve` / reverse proxies)."""
-    base = os.environ.get("PUBLIC_URL", "").rstrip("/")
+    base = config.PUBLIC_URL
     if not base:
         proto = headers.get("X-Forwarded-Proto") or ("https" if headers.get("Tailscale-User-Login") else "http")
         base = f"{proto}://{headers.get('X-Forwarded-Host') or headers.get('Host')}"
@@ -237,9 +231,9 @@ def qb_status():
 
 
 CALLBACK_HTML = """<!doctype html><meta charset="utf-8"><title>Connected</title>
-<body style="font-family:sans-serif;background:#ececec;display:grid;place-items:center;height:100vh;margin:0">
+<body style="font-family:sans-serif;background:#eef2ec;display:grid;place-items:center;height:100vh;margin:0">
 <div style="text-align:center"><h2>%s</h2><p>%s</p><p>You can close this window.</p></div>
-<script>try{new BroadcastChannel('os-oauth').postMessage(%s)}catch(e){}setTimeout(()=>window.close(),1200)</script>"""
+<script>try{new BroadcastChannel('fs-oauth').postMessage(%s)}catch(e){}setTimeout(()=>window.close(),1200)</script>"""
 
 
 # ---------------------------------------------------------------- request routing
