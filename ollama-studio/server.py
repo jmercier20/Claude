@@ -162,6 +162,8 @@ class Handler(BaseHTTPRequestHandler):
             path = "/index.html"
         root = os.path.realpath(config.PUBLIC_DIR)
         full = os.path.realpath(os.path.join(root, path.lstrip("/")))
+        if path.split("/")[1:2] and path.split("/")[1] in ("api", "data", "integrations", "hooks", "proxy", "auth", "ollama"):
+            return self.send_json({"error": "This Ollama Studio server doesn't know this request. It's probably still running an older version: restart Ollama Studio, then reload the page.", "outdated": True}, 404)
         if not full.startswith(root + os.sep) or not os.path.isfile(full):
             full = os.path.join(root, "index.html") if "." not in os.path.basename(path) else None
             if not full:

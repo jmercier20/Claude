@@ -25,6 +25,7 @@ import * as security from './security.js';
 import { openSettings, backupNow } from './settings.js';
 
 const app = $('#app');
+const APP_VERSION = '2.1.0'; // must match VERSION in config.py
 const api = new Ollama(() => settings.baseUrl);
 const tts = new TTS(() => settings);
 const stt = new STT(() => settings);
@@ -265,6 +266,17 @@ async function seed() {
   await db.put('meta', { id: 'seeded', at: Date.now() });
 }
 
+/** After an update, the browser can have the new app while the old server is still running: say so plainly. */
+async function checkServerVersion() {
+  let v = null;
+  try { const r = await fetch('api/info'); v = (await r.json()).version; } catch {}
+  if (v === APP_VERSION) return;
+  const b = document.createElement('div');
+  b.className = 'pv-note err'; b.style.cssText = 'margin:8px 16px';
+  b.innerHTML = `<b>Ollama Studio was updated, but the old version is still running${v ? ` (${esc(v)})` : ''}.</b> Restart it to finish: close its black window and run <code>start.bat</code>, or if it starts automatically, sign out of Windows and back in. Then reload this page (Ctrl+F5).`;
+  $('#main').insertBefore(b, $('#view'));
+}
+
 /* ============================================================== Ollama connection */
 async function checkConnection() {
   const c = $('#conn');
@@ -372,6 +384,7 @@ async function boot() {
   setInterval(syncPull, 4000);
   window.addEventListener('focus', syncPull);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPull(); });
+  checkServerVersion();
   await checkConnection();
   setInterval(checkConnection, 20000);
   setInterval(() => { if (S.connected) api.ps().then(r => { S.running = r.models || []; }).catch(() => {}); }, 30000);

@@ -10,7 +10,7 @@ const post = async (url, body) => {
   if (!r.ok || j.error) throw new Error(j.error || r.statusText);
   return j;
 };
-const get = async () => (await fetch('integrations/security/report')).json();
+const get = async () => { const r = await fetch('integrations/security/report'); try { return await r.clone().json(); } catch { throw new Error('The server answered with a web page instead of data. Restart Ollama Studio (it is probably still running the old version), then reload the page.'); } };
 const LV = { risk: ['Risk', '#c62828'], warn: ['Check', '#d9822b'], info: ['Info', '#3b6a9c'], ok: ['OK', '#2e7d46'] };
 const ORDER = { risk: 0, warn: 1, info: 2, ok: 3 };
 let poll = null;
