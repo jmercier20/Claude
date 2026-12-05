@@ -255,3 +255,18 @@ input.color-in, .field input[type=color] { width: 54px; height: 34px; padding: 2
 .sec-body p { margin: 0 0 6px; }
 .sec-hist { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 4px 0; flex-wrap: wrap; }
 @media (max-width: 760px) { .sec-body { padding-left: 2px; } }
+
+/* ===================== PDF → DXF converter ===================== */
+.modal.dxf-modal { width: min(1180px, 100%); }
+.dxf-wrap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.dxf-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; font-size: 13.5px; }
+.dxf-bar select { padding: 4px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.dxf-kind { font-size: 12.5px; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.dxf-canvas { position: relative; border: 1px solid var(--border-soft); border-radius: 10px; overflow: auto; max-height: 68vh; background: #fff; cursor: crosshair; }
+.dxf-canvas canvas { display: block; width: 100%; height: auto; }
+.dxf-canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dxf-loading { position: absolute; inset: 0; display: flex; gap: 8px; align-items: center; justify-content: center; background: rgba(255,255,255,.85); color: #555; }
+.dxf-right .side-card { margin-bottom: 12px; }
+.dxf-right .check { align-items: flex-start; font-size: 13.5px; }
+.dxf-done h4 { color: #2e7d46; }
+@media (max-width: 860px) { .dxf-wrap { grid-template-columns: 1fr; } }

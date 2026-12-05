@@ -1,0 +1,4 @@
+# Optional: PDF -> DXF converter (tracing scanned drawings and writing DXF for LibreCAD)
+opencv-python-headless>=4.8
+numpy>=1.24
+ezdxf>=1.1

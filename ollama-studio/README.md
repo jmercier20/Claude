@@ -59,6 +59,18 @@ On macOS / Linux, run `python3 server.py` instead.
 - **Ask the Security advisor**: an assistant that explains the report and what to fix first. It can also run a new check-up.
 - Runs automatically once a month (optional). It only looks at this computer and its own apps.
 
+### PDF → DXF converter (for LibreCAD)
+- Open a PDF in **Files**, then click the **cube** button (or **⋯ → Convert to DXF**).
+- **Vector PDFs** (exported from CAD): lines and text are copied exactly; each colour gets its own layer.
+- **Scanned PDFs**: the page is traced into layers:
+  - **LINES:** long straight lines (walls, outlines), squared and joined at corners.
+  - **DETAILS:** doors, furniture, symbols.
+  - **NOTES:** red/blue handwriting.
+  - **SCAN:** the original page as a faint background.
+- **Real scale:** click both ends of a dimension you know and type its length; the DXF comes out life-size, in metres or another unit.
+- The PDF is never changed. The DXF is downloaded and also saved in Files next to the PDF.
+- Needs the optional **CAD tools** add-on (`install.bat` → Y).
+
 ### Files
 Import almost anything: PDF (scanned pages are sent as images), Word, Excel/CSV, PowerPoint, OpenDocument, CAD (DXF, DWG, STL, OBJ, STEP, IGES), images, audio (transcribed with Whisper), code, ZIP and EPUB. Each file gets a full preview.
 
@@ -93,6 +105,7 @@ server.py          web server: sign-in check, static files, Ollama proxy, speech
 config.py · auth.py · storage.py (SQLite + full-text search) · backup.py
 integrations.py    web search / fetch, webhooks, QuickBooks OAuth
 readai.py          read.ai webhook + meeting import, filing rules
+pdf2dxf.py         PDF → DXF converter (tracing scans with OpenCV, writing DXF with ezdxf)
 telegram_bot.py    Telegram bot (long polling)
 security.py        read-only security check-up of this PC, Ollama Studio and Fee Studio
 public/js/         app.js · chat.js · org.js · notes.js · tasks.js · meetings.js · boards.js · memory.js · compare.js · …
@@ -101,5 +114,6 @@ tests/             mock Ollama + mock Telegram + browser tests:
                    python tests/run_e2e.py tests/e2e_phase1.cjs
                    python tests/run_e2e.py tests/e2e_new.cjs
                    FEE_APP=../ollama-studio-fee python tests/run_e2e.py tests/e2e_security.cjs
+                   python tests/run_e2e.py tests/e2e_pdf2dxf.cjs
                    python tests/migrate_check.py
 ```

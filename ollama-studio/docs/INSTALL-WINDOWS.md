@@ -113,6 +113,27 @@ To stop: `tailscale funnel --https=443 --set-path=/hooks/readai off`.
 
 ---
 
+## PDF → DXF converter (for LibreCAD)
+
+**Install the CAD tools once** (about 60 MB). Close Ollama Studio, then pick one:
+- Double-click **`install.bat`** and answer **Y** to *"Also install CAD tools"*. You can answer N to the voice question if you already have it.
+- Or, in PowerShell in the `ollama-studio` folder:
+  ```bash
+  .venv\Scripts\python -m pip install -r requirements-cad.txt
+  ```
+
+Then start Ollama Studio again.
+
+**Use it:**
+1. **Files → Upload** your PDF, and click it.
+2. In the preview, click the **cube** button (*Convert to DXF*).
+3. Pick the page, and rotate it if it's sideways (↺ ↻).
+4. **Set the real scale:** click both ends of a dimension you know (for example a wall marked *14.13 m*), type **14.13** and choose **metres**.
+5. Choose the layers, click **Convert**, then **Download**.
+6. Scans come as a ZIP: unzip it, keep the `.dxf` and the `-scan.png` together, and open the `.dxf` in LibreCAD.
+
+**In LibreCAD:** hide the **SCAN** layer to see only the traced lines, and hide **DETAILS** to see only the walls. Scans need some cleanup, mainly doors, furniture and text. Vector PDFs come out almost perfect.
+
 ## Updating later
 
 ```bash
