@@ -74,6 +74,7 @@ To stop publishing only Fee Studio: `tailscale serve --https=8444 off`.
 | **Tasks** | Due dates, priorities, projects. Quick-add understands `Call Bob friday !high #client-x`. The assistant can suggest tasks (*⋯ → Find tasks in this chat*, or the *Tasks & notes* connector), and **nothing is added until you approve**. |
 | **Prompt library** | Saved prompts with blanks like `{recipient}`. Type `/` in the message box. Built-in commands: `/task …`, `/note …`, `/tasks`. |
 | **Assistants** | Personas such as *Bookkeeper*, *Email writer* or *Travel planner*, each with its own instructions, model, knowledge files and connectors. Pick one with the robot button in the message box. |
+| **Travel days** | Sidebar → More → *Travel days* (or the Travel planner's card). Tracks Schengen stays (90 days in any 180 for a Canadian passport) and USA stays (182 days in any 12 months), plus the IRS 183-day tax test. Shows days used, *must leave by*, when days free up, and checks planned trips before booking. The Travel planner assistant uses it too ("Can I spend May in Portugal?"). Arrival and departure days both count. It's a planning aid: the border officer's decision wins. |
 | **Templates** | Note, document and project templates (*Meeting notes*, *Client project* with starter tasks, *Trip*…). |
 
 Everything from Ollama Studio is still here: projects with instructions and knowledge files, a file library (PDF, Office, CSV, CAD…), preview panel, voice, themes and branding, connectors (Microsoft 365, QuickBooks, web search, calculator, webhooks), and sync across devices.

@@ -135,7 +135,12 @@ export function bindComposer(root, onSend = sendMessage) {
   const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 320) + 'px'; };
   attachSlash(ta, (v) => { S.draft = v; grow(); updateComposer(); });
   ta.oninput = () => { S.draft = ta.value; grow(); updateComposer(); };
-  ta.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!S.gen) onSend(); } };
+  ta.onkeydown = (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    if (!S.gen) return onSend();
+    if (S.draft.trim() && onSend === sendMessage) { S.queued = true; toast('Will send as soon as the current answer finishes'); }
+  };
   ta.onpaste = (e) => { const files = [...(e.clipboardData?.files || [])]; if (files.length) { e.preventDefault(); attachFiles(files); } };
   $('[data-act=attach]', root).onclick = () => A.pickFiles((files) => attachFiles(files));
   $('[data-act=think]', root).onclick = () => { settings.think = !settings.think; saveSettings(); updateComposer(); };
@@ -147,7 +152,11 @@ export function bindComposer(root, onSend = sendMessage) {
   $('[data-act=send]', root).onclick = () => (S.gen ? stopGeneration() : onSend());
   S.composer = root;
   grow(); updateComposer(); renderVoiceBar();
-  setTimeout(() => { if (!('ontouchstart' in window)) ta.focus(); }, 0);
+  // keep typing uninterrupted when the screen redraws (e.g. an answer finishes while Fee types)
+  ta.addEventListener('focus', () => { S._typing = true; });
+  ta.addEventListener('blur', () => { setTimeout(() => { if (document.activeElement !== S.composer?.querySelector('textarea')) S._typing = false; }, 0); });
+  if (S._typing) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  else setTimeout(() => { if (!('ontouchstart' in window)) ta.focus(); }, 0);
 }
 const currentAssistantId = () => (getChat() ? getChat().assistantId : S.draftAssistantId) || null;
 async function pickAssistant(id) {
@@ -539,6 +548,7 @@ export async function generate(chat) {
     else A.tts.endStream(splitThink(msg).content, () => { S.speakingId = null; refreshSpeakButtons(); if (S.voiceMode) startVoiceListen(); });
   }
   if (settings.autoTitle && !chat.autoTitled && !msg.error && chat.messages.length <= 2) autoTitle(chat);
+  if (S.queued) { S.queued = false; if (!msg.stopped && S.chatId === chat.id && S.draft.trim()) setTimeout(() => sendMessage(), 50); }
   return msg;
 }
 

@@ -173,3 +173,36 @@ input.color-in, .field input[type=color] { width: 54px; height: 34px; padding: 2
   .asst-chip { max-width: 44px; }
   .chat-item .more, .tree-item .more { opacity: .6; }
 }
+
+/* ---------------------------------------------------------------- travel days */
+.travel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 6px; }
+.travel-card { background: var(--surface); border: 1px solid var(--border-soft); border-left: 5px solid var(--accent); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.travel-card.level-warn { border-left-color: #d9822b; }
+.travel-card.level-over { border-left-color: #b0413e; background: color-mix(in srgb, #b0413e 6%, var(--surface)); }
+.tc-head { display: flex; align-items: center; gap: 8px; }
+.tc-head h3 { margin: 0; font: 600 16px var(--ui-font); flex: 1; }
+.tc-head .muted { font-size: 12.5px; }
+.tc-count { display: flex; align-items: baseline; gap: 6px; }
+.tc-count b { font: 600 34px/1 var(--heading-font); }
+.tc-left { margin-left: auto; font-weight: 600; color: var(--accent); }
+.level-warn .tc-left { color: #b5651d; } .level-over .tc-left { color: #b0413e; }
+.level-warn .tc-bar i { background: #d9822b; } .level-over .tc-bar i { background: #b0413e; }
+.tc-strip { display: flex; height: 22px; gap: 0; border-radius: 4px; overflow: hidden; background: var(--hover); }
+.tc-strip i { flex: 1; min-width: 0; }
+.tc-strip i.in { background: var(--accent); }
+.tc-strip i.pl { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.tc-strip i.now { background: #b0413e; }
+.tc-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: -4px; }
+.tc-lines { font-size: 14px; display: flex; flex-direction: column; gap: 3px; }
+.t-over { color: #b0413e; }
+.spt { border-top: 1px dashed var(--border); padding-top: 8px; font-size: 13.5px; display: flex; flex-direction: column; gap: 2px; }
+.spt-h { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+.spt.warn .spt-h { color: #b5651d; } .spt.over .spt-h { color: #b0413e; }
+.ok-badge { background: #e3f1e6; color: #1e6b36; }
+.over-badge { background: #f6e0df; color: #a33; }
+.pv-note.ok { background: #e6f4ea; color: #1e5e2e; } .pv-note.bad { background: #fbe9e7; color: #8a2b24; }
+.travel-note { display: flex; gap: 10px; font-size: 12.5px; color: var(--muted); margin-top: 20px; padding: 12px 14px; border: 1px solid var(--border-soft); border-radius: 12px; line-height: 1.55; }
+.travel-note .ic { flex: none; margin-top: 2px; }
+@media (max-width: 760px) { .travel-grid { grid-template-columns: 1fr; } }
+.toast.err { background: #a8362f; color: #fff; }
+.travel-help { font-size: 12.5px; color: var(--muted); }

@@ -17,6 +17,7 @@ import * as prompts from './prompts.js';
 import * as assistants from './assistants.js';
 import * as templates from './templates.js';
 import { openPalette } from './palette.js';
+import * as travel from './travel.js';
 import { openSettings, backupNow } from './settings.js';
 
 const app = $('#app');
@@ -42,7 +43,7 @@ Object.assign(A, {
 });
 
 /* ============================================================== routing */
-const PAGES = ['projects', 'files', 'models', 'chats', 'connectors', 'notes', 'tasks', 'prompts', 'assistants', 'templates'];
+const PAGES = ['projects', 'files', 'models', 'chats', 'connectors', 'notes', 'tasks', 'prompts', 'assistants', 'templates', 'travel'];
 export function navigate(hash) { if (location.hash !== hash) location.hash = hash; else route(); }
 function route() {
   const [, view = 'new', id] = location.hash.split('/');
@@ -77,9 +78,10 @@ function renderSidebar() {
   $('#new-chat').innerHTML = `<span class="plus">${icon('plus', 16)}</span>New chat`;
   const due = tasks.dueSoonCount();
   const nav = [['chats', 'chat', 'Chats'], ['projects', 'folder', 'Projects'], ['notes', 'note', 'Notes'], ['tasks', 'task', 'Tasks', due], ['files', 'files', 'Files']];
-  const more = [['assistants', 'bot', 'Assistants'], ['prompts', 'slash', 'Prompts'], ['templates', 'layout', 'Templates'], ['models', 'cpu', 'Models'], ['connectors', 'plug', 'Connectors']];
-  const btn = ([v, ic, label, badge]) => `<button data-view="${v}" class="nav-item ${S.view === v || (v === 'projects' && S.view === 'project') || (v === 'notes' && S.view === 'note') ? 'active' : ''}">${icon(ic)}${label}${badge ? `<span class="nav-badge" title="Due today or overdue">${badge}</span>` : ''}</button>`;
-  const moreOpen = localStorage.getItem('fs.moreNav') === '1';
+  const tl = travel.alertLevel();
+  const more = [['travel', 'globe', 'Travel days', tl === 'ok' ? 0 : '!'], ['assistants', 'bot', 'Assistants'], ['prompts', 'slash', 'Prompts'], ['templates', 'layout', 'Templates'], ['models', 'cpu', 'Models'], ['connectors', 'plug', 'Connectors']];
+  const btn = ([v, ic, label, badge]) => `<button data-view="${v}" class="nav-item ${S.view === v || (v === 'projects' && S.view === 'project') || (v === 'notes' && S.view === 'note') ? 'active' : ''}">${icon(ic)}${label}${badge ? `<span class="nav-badge" title="${v === 'travel' ? 'Close to a stay limit' : 'Due today or overdue'}">${badge}</span>` : ''}</button>`;
+  const moreOpen = localStorage.getItem('fs.moreNav') === '1' || tl !== 'ok' || S.view === 'travel';
   $('#sb-nav').innerHTML = nav.map(btn).join('') + `<button class="sb-more" data-more-toggle>${icon(moreOpen ? 'down' : 'right', 12)}More</button>${moreOpen ? `<div class="nav-more">${more.map(btn).join('')}</div>` : ''}`;
   for (const b of $$('#sb-nav [data-view]')) b.onclick = () => navigate('#/' + b.dataset.view);
   $('[data-more-toggle]').onclick = () => { localStorage.setItem('fs.moreNav', moreOpen ? '0' : '1'); renderSidebar(); };
@@ -128,7 +130,7 @@ function render() {
   const views = {
     chat: chat.renderChat, chats: chat.renderChatsPage, projects: pages.renderProjects, project: pages.renderProject, files: pages.renderFilesPage,
     models: pages.renderModels, connectors: pages.renderConnectors, notes: notes.renderNotes, note: notes.renderNote, tasks: tasks.renderTasks,
-    prompts: prompts.renderPrompts, assistants: assistants.renderAssistants, templates: templates.renderTemplates,
+    prompts: prompts.renderPrompts, assistants: assistants.renderAssistants, templates: templates.renderTemplates, travel: travel.renderTravel,
     folder: org.renderFolder, smart: org.renderSmart, search: org.renderSearch,
   };
   (views[S.view] || chat.renderChat)(v);
@@ -248,10 +250,17 @@ function pushMeta(id) {
 }
 /** Starter content, created once: Personal & Business spaces, templates, prompts, assistants. */
 async function seed() {
+  // one-time upgrade: teach an existing Travel planner about the stay tracker
+  if (S.metaSeen?.seeded && !S.metaSeen?.['seeded-travel']) {
+    const t = getRec('assistants', 'as-travel'), fresh = templates.SEED.assistants.find(a => a.id === 'as-travel');
+    if (t && !/Stay tracker/.test(t.instructions)) { t.instructions = (t.instructions + '\n\n' + fresh.instructions.split('\n\n').slice(1).join('\n\n')).trim(); t.description = fresh.description; await save('assistants', t); }
+    await db.put('meta', { id: 'seeded-travel', at: Date.now() });
+  }
   if (S.metaSeen?.seeded) return;
   if (!S.spaces.length) for (const sp of DEFAULT_SPACES) await save('spaces', { ...sp });
   for (const [store, list] of Object.entries(templates.SEED)) for (const rec of list) if (!getRec(store, rec.id)) await save(store, { tags: [], ...rec });
   await db.put('meta', { id: 'seeded', at: Date.now() });
+  await db.put('meta', { id: 'seeded-travel', at: Date.now() });
 }
 
 /* ============================================================== Ollama connection */
@@ -340,7 +349,7 @@ function bindGlobal() {
 async function boot() {
   applyAppearance(settings);
   setSpace(S.spaceId);
-  initPlugins({ getFiles: () => S.files.filter(f => inSpace(f)), processFile, toast, onChange: () => pushMeta('plugins'), space: () => S.spaceId, org: orgTools });
+  initPlugins({ getFiles: () => S.files.filter(f => inSpace(f)), processFile, toast, onChange: () => pushMeta('plugins'), space: () => S.spaceId, org: orgTools, travel: travel.travelTools });
   bindGlobal();
   try { await loadData(); } catch (e) {
     $('#view').innerHTML = `<div class="page"><div class="empty">Can't load your data from the Fee Studio server: ${esc(e.message)}<br>Make sure Fee Studio is running (start.bat), then reload this page.</div></div>`;
@@ -354,6 +363,7 @@ async function boot() {
   }
   if (innerWidth < 760) app.classList.add('sb-collapsed');
   route();
+  setTimeout(travel.bootReminder, 1500);
   setInterval(syncPull, 4000);
   window.addEventListener('focus', syncPull);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPull(); });

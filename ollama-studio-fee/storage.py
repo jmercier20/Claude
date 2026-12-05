@@ -28,7 +28,7 @@ import config
 
 DB_PATH = config.data_path("studio.db")
 STORES = {"chats", "projects", "files", "meta", "spaces", "folders", "tags", "smartfolders", "notes", "tasks",
-          "prompts", "assistants", "templates", "memories", "contacts", "meetings", "canvases", "activity"}
+          "prompts", "assistants", "templates", "memories", "contacts", "meetings", "canvases", "activity", "stays"}
 SEARCHABLE = {"chats", "projects", "files", "notes", "tasks", "prompts", "assistants", "templates", "contacts", "meetings", "canvases"}
 lock = threading.RLock()
 _conn = None

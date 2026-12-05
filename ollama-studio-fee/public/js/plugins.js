@@ -9,7 +9,7 @@ export const getPluginsState = () => state;
 export function setPluginsState(obj) { for (const k of Object.keys(state)) delete state[k]; Object.assign(state, obj); localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
 export const pState = (id) => (state[id] ||= { enabled: false, config: {} });
 // Connectors are switched on/off per space. Built-in helpers are on by default in every space.
-const DEFAULT_ON = ['utilities', 'library', 'organizer'];
+const DEFAULT_ON = ['utilities', 'library', 'organizer', 'travel'];
 export function isEnabled(id, space = ctx.space?.()) {
   const st = pState(id);
   const v = st.spaces?.[space];
@@ -386,7 +386,26 @@ const organizer = {
   ],
 };
 
-export const PLUGINS = [utilities, library, organizer, web, m365, quickbooks, webhooks];
+/* ================================================================ Stay tracker (Schengen 90/180, USA 182 days, IRS 183-day test) */
+const travel = {
+  id: 'travel', name: 'Stay tracker', icon: 'globe', category: 'Built-in',
+  description: 'Days used in the Schengen area (90 in any 180) and the USA (182 in 12 months + IRS 183-day test). The assistant can check a planned trip and propose saving trips; you approve each one.',
+  status: async () => ({ connected: true }),
+  tools: () => [
+    { name: 'travel_status', description: 'Current day counts, limits, must-leave-by dates and planned trips for the Schengen area and/or the USA.',
+      parameters: { type: 'object', properties: { region: { type: 'string', enum: ['schengen', 'usa'], description: 'optional; both if omitted' } } },
+      run: (a) => ctx.travel.status(a) },
+    { name: 'check_trip', description: 'Check whether a trip (country, arrival and departure dates YYYY-MM-DD) fits the stay limits, counting every recorded and planned trip. Returns the overstay date and a safe leave-by date if not.',
+      parameters: { type: 'object', properties: { country: { type: 'string' }, entry: { type: 'string' }, exit: { type: 'string' } }, required: ['country', 'entry', 'exit'] },
+      run: (a) => ctx.travel.check(a) },
+    { name: 'add_trip', write: true, verb: 'save a trip', description: 'Save a past, current or planned trip to the stay tracker (the user approves first). exit empty = still there now.',
+      parameters: { type: 'object', properties: { country: { type: 'string' }, entry: { type: 'string', description: 'YYYY-MM-DD' }, exit: { type: 'string', description: 'YYYY-MM-DD or empty' }, planned: { type: 'boolean' } }, required: ['country', 'entry'] },
+      confirm: (a) => `<div class="approve-card"><b>${esc(a.country)}</b><br>${esc(a.entry)} → ${esc(a.exit || 'still there')}${a.planned ? ' <i>(planned)</i>' : ''}</div>`,
+      run: (a) => ctx.travel.add(a) },
+  ],
+};
+
+export const PLUGINS = [utilities, library, organizer, travel, web, m365, quickbooks, webhooks];
 export const getPlugin = (id) => PLUGINS.find(p => p.id === id);
 
 /** Tools from enabled plugins (or only the given plugin ids, e.g. an assistant's own list), tagged with their plugin. */

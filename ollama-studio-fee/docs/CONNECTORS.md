@@ -15,6 +15,7 @@ More connectors (Telegram, WhatsApp, Signal, email, Google, read.ai…) arrive i
 | **Calculator & clock** | Exact math, today's date and time | Ask "What is 17.5% of 2,340?" |
 | **Files library** | Searches and reads the files in the current space | Upload a PDF, then ask "What does my lease say about pets?" |
 | **Tasks & notes** | Lists and searches your tasks and notes, and *proposes* new ones (you approve each one) | Ask "Add a task to call the accountant on Friday" → approve the card |
+| **Stay tracker** | Schengen 90/180 and USA 182-day counts, checks planned trips, *proposes* saving trips (you approve) | With the Travel planner: "Can I spend May 1–20 in Portugal?" |
 | **Web search & fetch** | DuckDuckGo search and reading web pages (via your computer, no account) | Ask "Search the web for today's CAD to EUR rate" |
 
 ## Microsoft 365 (Outlook mail, calendar, contacts, OneDrive)

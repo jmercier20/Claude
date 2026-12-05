@@ -102,7 +102,15 @@ class H(BaseHTTPRequestHandler):
             title = "Mock chat title" if "title" in last.lower() else "Mock answer"
             return self.send({"message": {"role": "assistant", "content": title}, "done": True})
         parts = []
-        if not after_tool and "add a task" in last.lower() and "create_task" in tools:
+        trip = None
+        if not after_tool and "check my trip" in last.lower() and "check_trip" in tools:
+            trip = {"name": "check_trip", "arguments": {"country": "Portugal", "entry": "2027-05-01", "exit": "2027-05-20"}}
+        if not after_tool and "save my trip" in last.lower() and "add_trip" in tools:
+            trip = {"name": "add_trip", "arguments": {"country": "Portugal", "entry": "2027-05-01", "exit": "2027-05-20", "planned": True}}
+        if trip:
+            parts.append({"message": {"role": "assistant", "content": "", "tool_calls": [{"function": trip}]}, "done": False})
+            parts.append({"message": {"role": "assistant", "content": ""}, "done": True, "eval_count": 5, "eval_duration": 100000000})
+        elif not after_tool and "add a task" in last.lower() and "create_task" in tools:
             parts.append({"message": {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "create_task", "arguments": {"title": "Call the accountant", "due": "2026-12-04", "priority": "high"}}}]}, "done": False})
             parts.append({"message": {"role": "assistant", "content": ""}, "done": True, "eval_count": 5, "eval_duration": 100000000})
         else:

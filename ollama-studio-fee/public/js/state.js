@@ -17,7 +17,7 @@ export const A = {};
 export const saveSettings = () => { localStorage.setItem('fs.settings', JSON.stringify(settings)); A.pushMeta?.('settings'); };
 
 // Every synced collection. Records carry spaceId; missing = 'personal'.
-export const COLLECTIONS = ['chats', 'projects', 'files', 'spaces', 'folders', 'tags', 'smartfolders', 'notes', 'tasks', 'prompts', 'assistants', 'templates'];
+export const COLLECTIONS = ['chats', 'projects', 'files', 'spaces', 'folders', 'tags', 'smartfolders', 'notes', 'tasks', 'prompts', 'assistants', 'templates', 'stays'];
 export const S = {
   ...Object.fromEntries(COLLECTIONS.map(c => [c, []])),
   models: [], caps: {}, running: [],

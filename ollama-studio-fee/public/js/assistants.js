@@ -66,13 +66,14 @@ export function renderAssistants(v) {
       <button class="btn primary" data-new>${icon('plus', 16)}New assistant</button></div>
     <div class="grid">${list.map(a => `<div class="card asst-card" data-id="${a.id}"><div class="asst-top">${avatarHTML(a, 40)}<div><h3>${esc(a.name)}</h3><div class="muted" style="font-size:12px">${esc(a.model || 'Space default model')}${a.spaceId === 'all' ? ' · all spaces' : ''}</div></div></div>
       <p>${esc(a.description || a.instructions.slice(0, 120) || 'No description')}</p>
-      <div class="foot"><button class="btn sm primary" data-chat>${icon('chat', 13)}Chat</button><button class="btn sm" data-edit>${icon('edit', 13)}Edit</button></div></div>`).join('')
+      <div class="foot"><button class="btn sm primary" data-chat>${icon('chat', 13)}Chat</button><button class="btn sm" data-edit>${icon('edit', 13)}Edit</button>${a.id === 'as-travel' ? `<button class="btn sm" data-travel>${icon('globe', 13)}Travel days</button>` : ''}</div></div>`).join('')
       || '<div class="empty" style="grid-column:1/-1">No assistants yet.</div>'}</div></div></div>`;
   $('[data-new]', v).onclick = () => editAssistant(null);
   for (const c of $$('.asst-card', v)) {
     const a = getAssistant(c.dataset.id);
     $('[data-edit]', c).onclick = (e) => { e.stopPropagation(); editAssistant(a); };
     $('[data-chat]', c).onclick = (e) => { e.stopPropagation(); A.startWithAssistant(a.id); };
+    $('[data-travel]', c)?.addEventListener('click', (e) => { e.stopPropagation(); A.navigate('#/travel'); });
     c.onclick = () => A.startWithAssistant(a.id);
   }
 }
