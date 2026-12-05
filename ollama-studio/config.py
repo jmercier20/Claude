@@ -9,7 +9,7 @@ import sys
 
 APP_NAME = "Ollama Studio"
 APP_ID = "ollama-studio"
-VERSION = "2.1.0"  # keep in sync with APP_VERSION in public/js/app.js
+VERSION = "2.2.0"  # keep in sync with APP_VERSION in public/js/app.js
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
