@@ -10,6 +10,7 @@ import { getAssistant, avatarHTML, assistantMenu } from './assistants.js';
 import { attachSlash, runSlashCommand } from './prompts.js';
 import { noteFromAnswer } from './notes.js';
 import { extractTasks } from './tasks.js';
+import { memoryContext } from './memory.js';
 
 export const tokens = (n) => Math.ceil(n / 4);
 export const keepAlive = () => (settings.keepAlive === '-1' ? -1 : settings.keepAlive === '0' ? 0 : settings.keepAlive || '5m');
@@ -412,6 +413,8 @@ export function systemContext(chat) {
   if (settings.sendDate) sys.push(`Current date and time: ${new Date().toLocaleString()} (${new Date().toLocaleDateString(undefined, { weekday: 'long' })}).`);
   sys.push(`You are working in the user's "${sp.name}" space.${settings.userName ? ` The user's name is ${settings.userName}.` : ''}`);
   if (sp.instructions) sys.push(`Instructions for the ${sp.name} space:\n${sp.instructions}`);
+  const mem = memoryContext(sp.id);
+  if (mem) sys.push(mem);
   if (a) {
     sys.push(`You are "${a.name}"${a.description ? ` — ${a.description}` : ''}.${a.instructions ? `\n${a.instructions}` : ''}`);
     const kf = (a.knowledge || []).map(getFile).filter(Boolean);

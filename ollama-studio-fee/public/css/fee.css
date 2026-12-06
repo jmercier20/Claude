@@ -206,3 +206,16 @@ input.color-in, .field input[type=color] { width: 54px; height: 34px; padding: 2
 @media (max-width: 760px) { .travel-grid { grid-template-columns: 1fr; } }
 .toast.err { background: #a8362f; color: #fff; }
 .travel-help { font-size: 12.5px; color: var(--muted); }
+
+/* ---------------------------------------------------------------- memory */
+.mem-switch { display: flex; align-items: center; gap: 14px; }
+.mem-row .switch { margin-right: 4px; }
+.mem-row .mem-text { font-weight: 400; white-space: normal; }
+.mem-row .main { cursor: pointer; }
+.mem-row.mem-off .mem-text { color: var(--muted); text-decoration: line-through; }
+.mem-review .modal { width: min(900px, 100%); }
+.mem-review-list { max-height: 55vh; overflow-y: auto; }
+.mem-rev { display: grid; grid-template-columns: 20px 1fr 130px 130px; gap: 8px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--border-soft); }
+.mem-rev textarea, .mem-rev select { padding: 6px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); min-width: 0; resize: vertical; font-size: 14px; }
+.mem-rev input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; margin-top: 8px; }
+@media (max-width: 760px) { .mem-rev { grid-template-columns: 20px 1fr; } .mem-rev select { grid-column: 2; } }

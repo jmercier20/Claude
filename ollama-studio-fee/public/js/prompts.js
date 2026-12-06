@@ -82,6 +82,7 @@ export function renderPrompts(v) {
 const BUILTIN = [
   { shortcut: 'task', title: 'Add a task', body: 'Text after /task becomes a task (e.g. /task call Bob friday !high)', run: (rest) => A.quickTask(rest) },
   { shortcut: 'note', title: 'New note', body: 'Text after /note becomes a new note', run: (rest) => A.newNote({ title: rest.split('\n')[0].slice(0, 80), body: rest }) },
+  { shortcut: 'remember', title: 'Remember something', body: 'Text after /remember is saved to this space\'s memory (you can edit it first)', run: (rest) => A.editMemory(null, { text: rest }) },
   { shortcut: 'tasks', title: 'Extract tasks from this chat', body: 'The assistant proposes tasks; you approve them', run: () => A.extractTasksCurrent() },
 ];
 export function attachSlash(ta, onChange) {

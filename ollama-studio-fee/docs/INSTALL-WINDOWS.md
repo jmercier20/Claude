@@ -129,6 +129,8 @@ Never run `tailscale serve reset` (it removes your other apps). To remove only F
 1. **Settings → General:** "Your name" (for the greeting) and the default model.
 2. Sidebar **Personal ▾ → Personal settings…**: instructions for personal chats. Do the same for **Business** (for example, company name, tone and currency).
 3. **Settings → Backups & data:** the daily backup is already on. Click **Back up now** once to see it work.
+4. **More → Memory → Import:** bring in what Claude remembers about Fee (paste it, or choose Claude's export .zip). Review the list and choose Personal or Business for each item.
+5. **More → Travel days:** add the trips from the last 12 months.
 
 ---
 

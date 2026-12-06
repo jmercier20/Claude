@@ -1,0 +1,9 @@
+[
+  {
+    "conversations_memory": "**Work context**\n\nFee runs Fee Consulting, a small bookkeeping firm in Montreal. The main client is Acme Inc.\n\n**Personal context**\n\nFee is vegetarian and enjoys hiking. Fee's partner is Alex.\n\n**Top of mind**\n\n- Planning a trip to Portugal in May\n- Prefers morning meetings",
+    "project_memories": {
+      "0b1c-uuid": "The Acme project uses QuickBooks Online for invoicing."
+    },
+    "account_uuid": "00000000-0000-0000-0000-000000000000"
+  }
+]

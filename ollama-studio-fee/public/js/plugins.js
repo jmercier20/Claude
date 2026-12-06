@@ -378,6 +378,12 @@ const organizer = {
       run: (a) => ctx.org.readNote(a),
     },
     {
+      name: 'remember', write: true, verb: 'remember this about you', description: "Save a long-term fact about the user to this space's memory (the user approves first). Use for lasting preferences, people, recurring details — not one-off requests.",
+      parameters: { type: 'object', properties: { fact: { type: 'string', description: 'One short fact, e.g. "Prefers morning meetings"' } }, required: ['fact'] },
+      confirm: (a) => `<div class="approve-card">${esc(a.fact)}</div><div class="muted" style="font-size:12.5px;margin-top:6px">You can see, edit or delete memories any time on the Memory page.</div>`,
+      run: (a, o) => ctx.org.remember(a, o),
+    },
+    {
       name: 'create_note', write: true, verb: 'save a note', description: 'Save a Markdown note for the user (the user approves first).',
       parameters: { type: 'object', properties: { title: { type: 'string' }, body: { type: 'string', description: 'Markdown' } }, required: ['title', 'body'] },
       confirm: (a) => `<div class="approve-card"><b>${esc(a.title)}</b><pre class="pv-text" style="margin-top:6px;max-height:220px">${esc(a.body)}</pre></div>`,

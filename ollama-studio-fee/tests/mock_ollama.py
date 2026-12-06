@@ -105,6 +105,8 @@ class H(BaseHTTPRequestHandler):
         trip = None
         if not after_tool and "check my trip" in last.lower() and "check_trip" in tools:
             trip = {"name": "check_trip", "arguments": {"country": "Portugal", "entry": "2027-05-01", "exit": "2027-05-20"}}
+        if not after_tool and "remember that" in last.lower() and "remember" in tools:
+            trip = {"name": "remember", "arguments": {"fact": "Prefers aisle seats on flights"}}
         if not after_tool and "save my trip" in last.lower() and "add_trip" in tools:
             trip = {"name": "add_trip", "arguments": {"country": "Portugal", "entry": "2027-05-01", "exit": "2027-05-20", "planned": True}}
         if trip:
@@ -115,6 +117,9 @@ class H(BaseHTTPRequestHandler):
             parts.append({"message": {"role": "assistant", "content": ""}, "done": True, "eval_count": 5, "eval_duration": 100000000})
         else:
             text = "Done — the task result came back: " + msgs[-1]["content"] if after_tool else f"## Mock answer\n\nYou said: **{last[:200]}**\n\n- point one\n- point two\n"
+            sysmsg = msgs[0].get("content", "") if msgs and msgs[0].get("role") == "system" else ""
+            if "Things I remember about the user" in sysmsg and not after_tool:
+                text += "\nMEMORY-SEEN: " + " | ".join(l[2:] for l in sysmsg.split("Things I remember about the user")[1].splitlines() if l.startswith("- ")) + "\n"
             for w in re.findall(r"\S+\s*", text):
                 parts.append({"message": {"role": "assistant", "content": w}, "done": False})
             parts.append({"message": {"role": "assistant", "content": ""}, "done": True, "eval_count": 42, "eval_duration": 500000000, "prompt_eval_count": 10})

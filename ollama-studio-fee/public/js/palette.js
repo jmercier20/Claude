@@ -29,6 +29,7 @@ export function openPalette(initial = '') {
     { icon: 'slash', label: 'New prompt', run: () => A.editPrompt() },
     ...['chats', 'projects', 'notes', 'tasks', 'files', 'assistants', 'prompts', 'templates', 'models', 'connectors'].map(v => ({ icon: { chats: 'chat', projects: 'folder', notes: 'note', tasks: 'task', files: 'files', assistants: 'bot', prompts: 'slash', templates: 'layout', models: 'cpu', connectors: 'plug' }[v], label: 'Go to ' + v[0].toUpperCase() + v.slice(1), run: () => A.navigate('#/' + v) })),
     ...spaces().filter(s => s.id !== S.spaceId).map(s => ({ dot: s.color, label: `Switch to ${s.name}`, run: () => switchSpace(s.id) })),
+    { icon: 'bulb', label: 'Memory (what the assistant remembers)', run: () => A.navigate('#/memory') },
     { icon: 'globe', label: 'Travel days (Schengen / USA)', run: () => A.navigate('#/travel') },
     { icon: 'settings', label: 'Settings', run: () => A.openSettings() },
     { icon: 'database', label: 'Back up now', run: () => A.backupNow() },

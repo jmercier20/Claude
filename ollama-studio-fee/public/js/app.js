@@ -18,6 +18,7 @@ import * as assistants from './assistants.js';
 import * as templates from './templates.js';
 import { openPalette } from './palette.js';
 import * as travel from './travel.js';
+import * as memory from './memory.js';
 import { openSettings, backupNow } from './settings.js';
 
 const app = $('#app');
@@ -38,12 +39,12 @@ Object.assign(A, {
   templateMenu: templates.templateMenu, saveAsTemplate: templates.saveAsTemplate,
   createFolder: org.createFolder, editSmartFolder: org.editSmartFolder, editAssistant: assistants.editAssistant, editPrompt: prompts.editPrompt,
   openSettings, backupNow, checkConnection, loadModels,
-  removeRec: remove, deleteItems, askAbout, startWithAssistant,
+  removeRec: remove, deleteItems, askAbout, startWithAssistant, editMemory: memory.editMemory,
   onSpaceChange: () => chat.updateComposer(),
 });
 
 /* ============================================================== routing */
-const PAGES = ['projects', 'files', 'models', 'chats', 'connectors', 'notes', 'tasks', 'prompts', 'assistants', 'templates', 'travel'];
+const PAGES = ['projects', 'files', 'models', 'chats', 'connectors', 'notes', 'tasks', 'prompts', 'assistants', 'templates', 'travel', 'memory'];
 export function navigate(hash) { if (location.hash !== hash) location.hash = hash; else route(); }
 function route() {
   const [, view = 'new', id] = location.hash.split('/');
@@ -79,7 +80,7 @@ function renderSidebar() {
   const due = tasks.dueSoonCount();
   const nav = [['chats', 'chat', 'Chats'], ['projects', 'folder', 'Projects'], ['notes', 'note', 'Notes'], ['tasks', 'task', 'Tasks', due], ['files', 'files', 'Files']];
   const tl = travel.alertLevel();
-  const more = [['travel', 'globe', 'Travel days', tl === 'ok' ? 0 : '!'], ['assistants', 'bot', 'Assistants'], ['prompts', 'slash', 'Prompts'], ['templates', 'layout', 'Templates'], ['models', 'cpu', 'Models'], ['connectors', 'plug', 'Connectors']];
+  const more = [['travel', 'globe', 'Travel days', tl === 'ok' ? 0 : '!'], ['memory', 'bulb', 'Memory'], ['assistants', 'bot', 'Assistants'], ['prompts', 'slash', 'Prompts'], ['templates', 'layout', 'Templates'], ['models', 'cpu', 'Models'], ['connectors', 'plug', 'Connectors']];
   const btn = ([v, ic, label, badge]) => `<button data-view="${v}" class="nav-item ${S.view === v || (v === 'projects' && S.view === 'project') || (v === 'notes' && S.view === 'note') ? 'active' : ''}">${icon(ic)}${label}${badge ? `<span class="nav-badge" title="${v === 'travel' ? 'Close to a stay limit' : 'Due today or overdue'}">${badge}</span>` : ''}</button>`;
   const moreOpen = localStorage.getItem('fs.moreNav') === '1' || tl !== 'ok' || S.view === 'travel';
   $('#sb-nav').innerHTML = nav.map(btn).join('') + `<button class="sb-more" data-more-toggle>${icon(moreOpen ? 'down' : 'right', 12)}More</button>${moreOpen ? `<div class="nav-more">${more.map(btn).join('')}</div>` : ''}`;
@@ -130,7 +131,7 @@ function render() {
   const views = {
     chat: chat.renderChat, chats: chat.renderChatsPage, projects: pages.renderProjects, project: pages.renderProject, files: pages.renderFilesPage,
     models: pages.renderModels, connectors: pages.renderConnectors, notes: notes.renderNotes, note: notes.renderNote, tasks: tasks.renderTasks,
-    prompts: prompts.renderPrompts, assistants: assistants.renderAssistants, templates: templates.renderTemplates, travel: travel.renderTravel,
+    prompts: prompts.renderPrompts, assistants: assistants.renderAssistants, templates: templates.renderTemplates, travel: travel.renderTravel, memory: memory.renderMemory,
     folder: org.renderFolder, smart: org.renderSmart, search: org.renderSearch,
   };
   (views[S.view] || chat.renderChat)(v);
@@ -178,6 +179,7 @@ const orgTools = {
     const n = S.notes.find(n => inSpace(n) && (n.id === id || n.title.toLowerCase() === String(id).toLowerCase()));
     return n ? `# ${n.title}\n\n${n.body}`.slice(0, 40000) : 'Note not found.';
   },
+  remember: (a, o = {}) => memory.rememberFromChat(a.fact, o.chat),
   async createNote(a, o = {}) {
     const c = o.chat;
     const n = await save('notes', { id: uid(), title: String(a.title).slice(0, 200), body: a.body || '', tags: [...(c?.tags || [])], projectId: c?.projectId || null, folderId: c?.folderId || null, source: c ? { type: 'chat', id: c.id } : null });
