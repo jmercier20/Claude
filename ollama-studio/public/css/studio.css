@@ -270,3 +270,15 @@ input.color-in, .field input[type=color] { width: 54px; height: 34px; padding: 2
 .dxf-right .check { align-items: flex-start; font-size: 13.5px; }
 .dxf-done h4 { color: #2e7d46; }
 @media (max-width: 860px) { .dxf-wrap { grid-template-columns: 1fr; } }
+
+/* ===================== Voice check-up ===================== */
+.vt-list { display: flex; flex-direction: column; gap: 2px; }
+.vt-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 4px; border-bottom: 1px solid var(--border-soft); font-size: 14px; }
+.vt-row:last-child { border-bottom: 0; }
+.vt-ic { width: 22px; flex: none; padding-top: 1px; }
+.vt-dot { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.vt-msg { font-size: 13.5px; margin-top: 2px; }
+.vt-meter { display: inline-block; width: 120px; height: 6px; border-radius: 6px; background: var(--active); overflow: hidden; vertical-align: middle; margin-left: 6px; }
+.vt-meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .08s; }
+.vt-heard { font-style: italic; }
+.vt-verdict { margin-top: 12px; }

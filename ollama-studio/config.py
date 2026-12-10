@@ -9,7 +9,7 @@ import sys
 
 APP_NAME = "Ollama Studio"
 APP_ID = "ollama-studio"
-VERSION = "2.2.0"  # keep in sync with APP_VERSION in public/js/app.js
+VERSION = "2.3.0"  # keep in sync with APP_VERSION in public/js/app.js
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
@@ -19,6 +19,7 @@ PORT = int(os.environ.get("PORT", "9000"))
 HOST = os.environ.get("BIND", "127.0.0.1")
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
 WHISPER_MODEL = os.environ.get("WHISPER_MODEL", "base")
+WHISPER_DEVICE = os.environ.get("WHISPER_DEVICE", "auto").lower()  # auto = graphics card if it works, else processor
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").rstrip("/")
 
 

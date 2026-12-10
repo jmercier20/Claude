@@ -49,13 +49,73 @@ except Exception:
     WHISPER_AVAILABLE = False
 
 
+WHISPER_STATE = {"device": None, "ready": False, "error": "", "loading": False}
+_force_cpu = False
+
+
+def _friendly_whisper_error(e):
+    t = str(e)
+    if any(k in t.lower() for k in ("huggingface", "connection", "max retries", "timed out", "name resolution", "proxy", "ssl")):
+        return ("Whisper couldn't download its speech model. The first use needs internet once: connect, then restart Ollama Studio "
+                "(or run install.bat again, which downloads it in advance).")
+    return f"Offline speech recognition failed to start: {t}"
+
+
 def get_whisper():
+    """Load Whisper once: on the graphics card if that works, otherwise on the processor (always works)."""
     global _whisper
     with _whisper_lock:
         if _whisper is None:
             from faster_whisper import WhisperModel
-            _whisper = WhisperModel(config.WHISPER_MODEL, device="auto", compute_type="int8")
+            WHISPER_STATE["loading"] = True
+            if config.WHISPER_DEVICE == "cpu" or _force_cpu:
+                tries = [("cpu", "int8")]
+            elif config.WHISPER_DEVICE == "cuda":
+                tries = [("cuda", "float16")]
+            else:
+                tries = [("cuda", "float16"), ("cpu", "int8")]
+            last = None
+            for device, ctype in tries:
+                try:
+                    _whisper = WhisperModel(config.WHISPER_MODEL, device=device, compute_type=ctype)
+                    WHISPER_STATE.update(device=device, ready=True, error="")
+                    break
+                except Exception as e:  # no NVIDIA libraries, no GPU, no internet for the first download…
+                    last = e
+            WHISPER_STATE["loading"] = False
+            if _whisper is None:
+                WHISPER_STATE.update(ready=False, error=_friendly_whisper_error(last))
+                raise RuntimeError(WHISPER_STATE["error"])
         return _whisper
+
+
+def transcribe(path, language=None):
+    """-> (text, language). If the graphics card fails mid-way (missing NVIDIA files), retry once on the processor."""
+    global _whisper, _force_cpu
+    for attempt in (1, 2):
+        model = get_whisper()
+        try:
+            segments, info = model.transcribe(path, language=language, vad_filter=True)
+            return " ".join(s.text.strip() for s in segments).strip(), info.language  # decoding happens while iterating
+        except Exception as e:
+            if attempt == 1 and WHISPER_STATE["device"] == "cuda":
+                with _whisper_lock:
+                    _whisper, _force_cpu = None, True
+                    WHISPER_STATE.update(device=None, ready=False, error="")
+                sys.stderr.write(f"Whisper on the graphics card failed ({e}); switching to the processor.\n")
+                continue
+            raise
+
+
+def warm_up_whisper():
+    """Load the model in the background at startup, so the first spoken sentence is fast and problems show early."""
+    def run():
+        try:
+            get_whisper()
+            print(f"Offline speech-to-text ready on the {'graphics card' if WHISPER_STATE['device'] == 'cuda' else 'processor'}.")
+        except Exception as e:
+            print(f"Offline speech-to-text problem: {e}")
+    threading.Thread(target=run, name="whisper-warmup", daemon=True).start()
 
 
 SECURITY_HEADERS = {
@@ -110,7 +170,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/ollama/"):
             return self.proxy()
         if path == "/stt/status":
-            return self.send_json({"available": WHISPER_AVAILABLE, "model": config.WHISPER_MODEL})
+            return self.send_json({"available": WHISPER_AVAILABLE, "model": config.WHISPER_MODEL, **WHISPER_STATE})
         if path == "/stt" and self.command == "POST":
             return self.stt()
         if path == "/api/info":
@@ -222,11 +282,10 @@ class Handler(BaseHTTPRequestHandler):
             tmp.write(data)
             path = tmp.name
         try:
-            segments, info = get_whisper().transcribe(path, language=lang, vad_filter=True)
-            text = " ".join(s.text.strip() for s in segments).strip()
-            self.send_json({"text": text, "language": info.language})
+            text, language = transcribe(path, lang)
+            self.send_json({"text": text, "language": language, "device": WHISPER_STATE["device"]})
         except Exception as e:
-            self.send_json({"error": str(e)}, 500)
+            self.send_json({"error": WHISPER_STATE["error"] or f"Speech recognition failed: {e}"}, 500)
         finally:
             os.unlink(path)
 
@@ -239,7 +298,8 @@ def main():
     storage.conn()
     backup.scheduler()
     if WHISPER_AVAILABLE:
-        telegram_bot.transcribe = lambda path: " ".join(s.text.strip() for s in get_whisper().transcribe(path, vad_filter=True)[0]).strip()
+        telegram_bot.transcribe = lambda path: transcribe(path)[0]
+        warm_up_whisper()
     telegram_bot.start()
     security.scheduler()
     try:

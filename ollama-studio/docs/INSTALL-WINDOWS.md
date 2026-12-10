@@ -113,6 +113,17 @@ To stop: `tailscale funnel --https=443 --set-path=/hooks/readai off`.
 
 ---
 
+## Talking with your assistant (voice)
+
+1. **Once:** close Ollama Studio, run **`install.bat`** and answer **Y** to *offline speech recognition*. It installs Whisper and downloads its speech model, so voice then works offline and privately. Start Ollama Studio again.
+2. **Settings → Voice → Test my voice setup.** Say a sentence when asked; every line should turn green.
+3. In the message box, click the **🎧 headphones** button and just talk. It listens, answers out loud, then listens again. Tap the bar to interrupt it; **End voice** stops.
+
+Tips:
+- **Microphone access:** if the browser asks, allow it, then use a headset to avoid echo.
+- **Recognition language:** set it in **Settings → Voice** (for example `fr-CA`).
+- **Offline voice:** pick a voice without "· online" for speech without internet.
+
 ## PDF → DXF converter (for LibreCAD)
 
 **Install the CAD tools once** (about 60 MB). Close Ollama Studio, then pick one:
@@ -157,4 +168,5 @@ Then restart Ollama Studio. With autostart, sign out of Windows and back in. Oth
 | read.ai meetings don't arrive | Click **Send a test meeting**. If that works, check the Funnel command and the URL pasted in read.ai |
 | Security: "Fee Studio is not running" | Start Fee Studio, or check its address in Security → Settings |
 | Can't sign in right after a security check-up | The password-guessing test blocks sign-in from this PC for 5 minutes. Wait, then sign in |
+| Talking to the assistant doesn't work | **Settings → Voice → Test my voice setup**: it checks the microphone, speech recognition and voice output, and says what to fix. For private, offline voice, close Ollama Studio, run `install.bat`, answer **Y** to the voice question, and start it again |
 | Telegram bot doesn't answer | Connectors → Telegram: is **Bot is on** ticked? The dialog shows the last problem, if any |

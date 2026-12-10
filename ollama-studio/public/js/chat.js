@@ -593,7 +593,7 @@ export function renderVoiceBar() {
 export function toggleVoiceMode() {
   S.voiceMode = !S.voiceMode;
   if (S.voiceMode) {
-    if (!A.stt.supported) { S.voiceMode = false; toast('Speech recognition is unavailable. Use Chrome/Edge, or install offline Whisper (see README).', 'err'); return; }
+    if (!A.stt.supported) { voiceFailed('no speech recognition is installed. Close Ollama Studio, run install.bat and answer Y to the voice question (offline Whisper), then start it again.'); return; }
     if (!A.tts.supported) toast('Text-to-speech is not supported in this browser — replies will not be spoken.');
     if (S.dictating) A.stt.cancel();
     startVoiceListen();
@@ -612,11 +612,17 @@ export function startVoiceListen() {
       if (t) { S.voiceText = ''; sendMessage(t); }
       else setTimeout(startVoiceListen, 250);
     },
-    onError: (e) => {
-      if (/not-allowed|denied|Permission/i.test(e)) { toast('Microphone access denied.', 'err'); S.voiceMode = false; updateComposer(); renderVoiceBar(); }
-      else toast('Speech recognition: ' + e, 'err');
+    onError: (e, meta) => {
+      if (meta?.switched) { toast('The browser\'s speech recognition isn\'t available here — switched to offline speech recognition.'); setTimeout(startVoiceListen, 300); return; }
+      voiceFailed(e);
     },
-  }).catch((e) => { toast(e.message, 'err'); S.voiceMode = false; updateComposer(); renderVoiceBar(); });
+  }).catch((e) => voiceFailed(e.message));
+}
+/** Stop voice mode and say why, with a shortcut to the voice check-up (never retry in a loop). */
+function voiceFailed(msg) {
+  S.voiceMode = false; S.voiceText = '';
+  A.tts.stop(); updateComposer(); renderVoiceBar();
+  toast(`Voice stopped: ${msg}`, 'err', { label: 'Test my voice setup', onClick: () => import('./voicetest.js').then(m => m.voiceTest()) });
 }
 function toggleDictation() {
   if (S.dictating) { A.stt.stop(); return; }

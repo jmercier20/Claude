@@ -92,13 +92,21 @@ export class STT {
     this.Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
     this.whisper = false;
     this.listening = false;
-    fetch('stt/status').then(r => r.json()).then(j => { this.whisper = !!j.available; }).catch(() => {});
+    this.browserBroken = '';
+    this.refresh();
   }
+  /** Ask the server whether offline Whisper is installed and how it is doing. */
+  async refresh() {
+    try { this.info = await (await fetch('stt/status')).json(); this.whisper = !!this.info.available; } catch { this.info = null; }
+    return this.info;
+  }
+  /** Offline Whisper first (private, works in every browser); the browser's own recognition only as a fallback. */
   get engine() {
     const pref = this.getSettings().sttEngine;
+    const browserOk = this.Rec && !this.browserBroken;
+    if (pref === 'browser' && browserOk) return 'browser';
     if (pref === 'whisper' && this.whisper) return 'whisper';
-    if (pref === 'browser' && this.Rec) return 'browser';
-    return this.Rec ? 'browser' : this.whisper ? 'whisper' : null;
+    return this.whisper ? 'whisper' : browserOk ? 'browser' : null;
   }
   get supported() { return !!this.engine; }
 
@@ -108,7 +116,9 @@ export class STT {
     if (this.engine === 'browser') return this._browser(h);
     if (this.engine === 'whisper') return this._whisper(h);
     this.listening = false;
-    throw new Error('No speech recognition available. Use Chrome/Edge, or install faster-whisper for the local server.');
+    throw new Error(this.browserBroken
+      ? `The browser's speech recognition doesn't work here (${this.browserBroken}). Install offline speech recognition: run install.bat and answer Y to the voice question, then restart Ollama Studio.`
+      : 'No speech recognition available. Install offline speech recognition (install.bat → Y), or use Chrome / Edge.');
   }
   stop() {
     if (!this.listening) return;
@@ -132,14 +142,30 @@ export class STT {
       }
       h.onInterim?.(finalText + interim);
     };
-    r.onerror = (e) => { if (e.error !== 'no-speech' && e.error !== 'aborted') h.onError?.(e.error); };
-    r.onend = () => { this.listening = false; if (!this.cancelled) h.onFinal?.(finalText.trim()); h.onEnd?.(); };
+    let failed = false;
+    r.onerror = (e) => {
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      failed = true;
+      const why = { network: 'it needs an internet connection to Google/Microsoft and could not reach it', 'service-not-allowed': 'this browser blocks it', 'not-allowed': 'microphone access was refused', 'audio-capture': 'no microphone was found', 'language-not-supported': 'the recognition language is not supported' }[e.error] || e.error;
+      if (['network', 'service-not-allowed', 'language-not-supported'].includes(e.error)) this.browserBroken = why;
+      h.onError?.(why, { switched: !!(this.browserBroken && this.whisper), code: e.error });
+    };
+    r.onend = () => { this.listening = false; if (!this.cancelled && !failed) h.onFinal?.(finalText.trim()); h.onEnd?.(); };
     r.start();
   }
 
   async _whisper(h) {
     this.cancelled = false;
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      this.listening = false;
+      throw new Error('The microphone only works on a secure address: open Ollama Studio at http://localhost:9000 on this PC, or through its Tailscale https:// address.');
+    }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) {
+      this.listening = false;
+      throw new Error({ NotAllowedError: 'Microphone access was refused. Click the lock / microphone icon in the address bar, allow the microphone, then try again.', NotFoundError: 'No microphone was found. Plug one in (or check Windows Settings → Privacy → Microphone) and try again.', NotReadableError: 'The microphone is busy in another app (Teams, Zoom…). Close it and try again.' }[e.name] || `Microphone problem: ${e.message}`);
+    }
     const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
     const media = new MediaRecorder(stream, { mimeType: mime });
     this.media = media;
@@ -167,7 +193,7 @@ export class STT {
       h.onInterim?.('Transcribing…');
       try {
         const r = await fetch('stt', { method: 'POST', headers: { 'Content-Type': mime, 'X-Language': this.getSettings().sttLang || '' }, body: new Blob(chunks, { type: mime }) });
-        const j = await r.json();
+        const j = await r.json().catch(() => ({ error: `The server answered ${r.status}. Restart Ollama Studio.` }));
         if (j.error) throw new Error(j.error);
         h.onFinal?.((j.text || '').trim());
       } catch (e) { h.onError?.(e.message); }

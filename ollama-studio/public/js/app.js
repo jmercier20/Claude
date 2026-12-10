@@ -25,7 +25,7 @@ import * as security from './security.js';
 import { openSettings, backupNow } from './settings.js';
 
 const app = $('#app');
-const APP_VERSION = '2.2.0'; // must match VERSION in config.py
+const APP_VERSION = '2.3.0'; // must match VERSION in config.py
 const api = new Ollama(() => settings.baseUrl);
 const tts = new TTS(() => settings);
 const stt = new STT(() => settings);

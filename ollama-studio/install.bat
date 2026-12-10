@@ -13,6 +13,8 @@ echo.
 choice /M "Also install offline speech recognition (Whisper, about 300 MB download)"
 if errorlevel 2 goto skipvoice
 ".venv\Scripts\python.exe" -m pip install -r requirements-voice.txt
+echo Downloading the speech model now, so voice works offline afterwards...
+".venv\Scripts\python.exe" -c "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8'); print('Speech model ready.')"
 :skipvoice
 echo.
 choice /M "Also install CAD tools (PDF to DXF converter for LibreCAD, about 60 MB download)"

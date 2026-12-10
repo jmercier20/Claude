@@ -46,10 +46,11 @@ export function openSettings(tab = 'general') {
       <div class="field-row"><div class="field"><label>Speed: <b data-out="ttsRate">${settings.ttsRate}</b></label><input type="range" name="ttsRate" min="0.5" max="2" step="0.05" value="${settings.ttsRate}"></div>
         <div class="field"><label>Pitch: <b data-out="ttsPitch">${settings.ttsPitch}</b></label><input type="range" name="ttsPitch" min="0.5" max="1.5" step="0.05" value="${settings.ttsPitch}"></div></div>
       <button class="btn sm" data-tts-test>${icon('speaker', 14)}Test voice</button>
+      <button class="btn sm primary" data-voice-check>${icon('mic', 14)}Test my voice setup</button>
       <label class="check" style="margin-top:14px"><input type="checkbox" name="ttsAuto" ${settings.ttsAuto ? 'checked' : ''}>Read every response aloud automatically</label>
       <div class="field-row" style="margin-top:8px"><div class="field"><label>Speech-to-text engine</label><select name="sttEngine">
-          ${opt('auto', settings.sttEngine, 'Automatic')}${opt('browser', settings.sttEngine, 'Browser (Chrome/Edge/Safari)' + (A.stt.Rec ? '' : ' — unavailable'))}${opt('whisper', settings.sttEngine, 'Local Whisper (offline)' + (A.stt.whisper ? '' : ' — not installed'))}</select>
-          <div class="help">Offline Whisper: run <code>install.bat</code>, then restart Ollama Studio. More voice features arrive in phase 3.</div></div>
+          ${opt('auto', settings.sttEngine, 'Automatic (offline Whisper first)')}${opt('browser', settings.sttEngine, 'Browser (Chrome/Edge/Safari)' + (A.stt.Rec ? '' : ' — unavailable'))}${opt('whisper', settings.sttEngine, 'Local Whisper (offline)' + (A.stt.whisper ? '' : ' — not installed'))}</select>
+          <div class="help">Offline Whisper (private, works in every browser): run <code>install.bat</code>, answer Y to the voice question, then restart Ollama Studio.</div></div>
         <div class="field"><label>Recognition language</label><input type="text" name="sttLang" value="${esc(settings.sttLang)}" placeholder="en-US, fr-CA, es-ES…"></div></div>`,
     security: `<div class="side-card"><h4>Password</h4>
         <div class="field-row"><div class="field"><label>Current password</label><input type="password" id="pw-cur" autocomplete="current-password"></div>
@@ -98,6 +99,7 @@ export function openSettings(tab = 'general') {
       }));
       $('[data-logo-reset]', el)?.addEventListener('click', () => { resetLogo(); A.pushMeta('logo'); reopen(); });
       $('[data-tts-test]', el)?.addEventListener('click', () => A.tts.speak('Hello! This is how I will sound when reading responses aloud.'));
+      $('[data-voice-check]', el)?.addEventListener('click', () => { close(); import('./voicetest.js').then(m => m.voiceTest()); });
       if (tab === 'security') bindSecurity(el);
       if (tab === 'data') bindData(el, close);
     },
