@@ -48,6 +48,9 @@ export function openSettings(tab = 'general') {
       <button class="btn sm" data-tts-test>${icon('speaker', 14)}Test voice</button>
       <button class="btn sm primary" data-voice-check>${icon('mic', 14)}Test my voice setup</button>
       <label class="check" style="margin-top:14px"><input type="checkbox" name="ttsAuto" ${settings.ttsAuto ? 'checked' : ''}>Read every response aloud automatically</label>
+      <div class="field" style="margin-top:8px"><label>Interrupt the assistant by voice (in voice conversations)</label><select name="bargeIn">
+          ${opt('keyword', settings.bargeIn || 'keyword', 'Say “stop”, “wait” or “cancel” — works with speakers (recommended)')}${opt('any', settings.bargeIn, 'Any speech — needs a headset, or it hears itself')}${opt('off', settings.bargeIn, 'Off — tap the voice bar instead')}</select>
+        <div class="help">Saying “wait, what about Tuesday?” stops it and asks your new question straight away.</div></div>
       <div class="field-row" style="margin-top:8px"><div class="field"><label>Speech-to-text engine</label><select name="sttEngine">
           ${opt('auto', settings.sttEngine, 'Automatic (offline Whisper first)')}${opt('browser', settings.sttEngine, 'Browser (Chrome/Edge/Safari)' + (A.stt.Rec ? '' : ' — unavailable'))}${opt('whisper', settings.sttEngine, 'Local Whisper (offline)' + (A.stt.whisper ? '' : ' — not installed'))}</select>
           <div class="help">Offline Whisper (private, works in every browser): run <code>install.bat</code>, answer Y to the voice question, then restart Ollama Studio.</div></div>

@@ -6,7 +6,7 @@ export const DEFAULTS = {
   baseUrl: 'ollama', model: '', userName: '', systemPrompt: '',
   temperature: 0.7, topP: 0.9, topK: 40, numCtx: 8192, repeatPenalty: 1.1, numPredict: -1, seed: '', keepAlive: '5m',
   think: true, autoTitle: true, maxFileChars: 80000, sendDate: true,
-  ttsVoice: '', ttsRate: 1, ttsPitch: 1, ttsAuto: false, sttEngine: 'auto', sttLang: navigator.language || 'en-US',
+  ttsVoice: '', ttsRate: 1, ttsPitch: 1, ttsAuto: false, bargeIn: 'keyword', sttEngine: 'auto', sttLang: navigator.language || 'en-US',
   ...APPEARANCE_DEFAULTS,
 };
 const safeJSON = (s) => { try { return JSON.parse(s) || {}; } catch { return {}; } };

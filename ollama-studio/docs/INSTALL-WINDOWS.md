@@ -118,6 +118,7 @@ To stop: `tailscale funnel --https=443 --set-path=/hooks/readai off`.
 1. **Once:** close Ollama Studio, run **`install.bat`** and answer **Y** to *offline speech recognition*. It installs Whisper and downloads its speech model, so voice then works offline and privately. Start Ollama Studio again.
 2. **Settings → Voice → Test my voice setup.** Say a sentence when asked; every line should turn green.
 3. In the message box, click the **🎧 headphones** button and just talk. It listens, answers out loud, then listens again. Tap the bar to interrupt it; **End voice** stops.
+4. **Interrupt it by voice:** while it's talking, say **"stop"**, **"wait"** or **"cancel"** (also *arrête*, *attends*). Say **"wait, what about Tuesday?"** and it stops and answers your new question. With a **headset**, choose **Settings → Voice → Interrupt: Any speech**, and it stops as soon as you start talking.
 
 Tips:
 - **Microphone access:** if the browser asks, allow it, then use a headset to avoid echo.

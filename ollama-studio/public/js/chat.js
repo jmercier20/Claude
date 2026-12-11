@@ -1,4 +1,5 @@
 // Chat: composer, attachments, messages, streaming generation with tools, voice mode, chat list.
+import { BargeIn } from './bargein.js';
 import { uid } from './db.js';
 import { icon } from './icons.js';
 import { processFile, kindIcon, esc, fmtSize } from './files.js';
@@ -578,16 +579,38 @@ async function autoTitle(chat) {
 }
 
 /* ============================================================== voice */
+let barge = null;
+/** Called whenever the assistant starts or stops talking. In voice mode, listen for "stop" while it talks. */
+export function onSpeakingChange(on) {
+  barge ||= new BargeIn(() => settings, A.stt);
+  if (on && S.voiceMode) barge.start(interruptVoice); else if (!on) barge.stop();
+  if (!on) { S.speakingId = null; refreshSpeakButtons(); }
+  renderVoiceBar();
+}
+/** Stop talking (and writing) now; then send what was said after "stop", or listen for the next question. */
+export function interruptVoice(rest = '') {
+  barge?.stop();
+  A.tts.stop();
+  S.pendingVoiceText = rest || '';
+  if (S.gen) { S.gen.ctrl.abort(); return; } // the end of the reply calls startVoiceListen()
+  startVoiceListen();
+}
 export function renderVoiceBar() {
   const bar = S.composer?.isConnected && $('.voice-bar', S.composer);
   if (!bar) return;
   bar.hidden = !S.voiceMode;
   if (!S.voiceMode) return;
-  const status = S.gen ? 'Thinking…' : A.tts.active ? 'Speaking… (tap to interrupt)' : S.voiceStatus || 'Listening…';
-  bar.innerHTML = `${icon('headphones', 16)}<span style="white-space:nowrap">${esc(status)}</span><span class="lvl"><i></i></span><span class="muted" style="max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(S.voiceText || '')}</span><button class="btn sm" data-v="end">End voice</button>`;
+  const how = { keyword: 'say “stop” or tap here to interrupt', any: 'just talk (or tap here) to interrupt', off: 'tap here to interrupt' }[settings.bargeIn || 'keyword'];
+  const status = A.tts.active ? `Speaking… ${how}` : S.gen ? 'Thinking…' : S.voiceStatus || 'Listening…';
+  // build once, then only update the text: a rebuild while you click would swallow the click (e.g. "End voice")
+  if (!bar.querySelector('.vb-status')) {
+    bar.innerHTML = `${icon('headphones', 16)}<span class="vb-status" style="white-space:nowrap"></span><span class="lvl"><i></i></span><span class="muted" style="max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button class="btn sm" data-v="end">End voice</button>`;
+  }
+  bar.querySelector('.vb-status').textContent = status;
+  bar.querySelector('.muted').textContent = S.voiceText || '';
   bar.onclick = (e) => {
     if (e.target.closest('[data-v=end]')) return toggleVoiceMode();
-    if (A.tts.active) { A.tts.stop(); startVoiceListen(); }
+    if (A.tts.active || S.gen) interruptVoice('');
   };
 }
 export function toggleVoiceMode() {
@@ -597,11 +620,12 @@ export function toggleVoiceMode() {
     if (!A.tts.supported) toast('Text-to-speech is not supported in this browser — replies will not be spoken.');
     if (S.dictating) A.stt.cancel();
     startVoiceListen();
-  } else { A.stt.cancel(); A.tts.stop(); S.voiceText = ''; }
+  } else { barge?.stop(); A.stt.cancel(); A.tts.stop(); S.voiceText = ''; S.pendingVoiceText = ''; }
   updateComposer(); renderVoiceBar();
 }
 export function startVoiceListen() {
   if (!S.voiceMode || S.gen) return;
+  if (S.pendingVoiceText) { const t = S.pendingVoiceText; S.pendingVoiceText = ''; sendMessage(t); return; } // "wait, what about Tuesday?"
   S.voiceStatus = 'Listening…'; S.voiceText = ''; renderVoiceBar();
   A.stt.start({
     auto: true,

@@ -23,7 +23,20 @@ class WhisperModel:
                 raise RuntimeError("Library cublas64_12.dll is not found or cannot be loaded")
                 yield
             return boom(), Info("en")
-        return iter([Seg(" hello from the test " if _loud(path) else "")]), Info(language or "en")
+        if not _loud(path):
+            return iter([Seg("")]), Info(language or "en")
+        return iter([Seg(" " + _next_scripted() + " ")]), Info(language or "en")
+
+
+def _next_scripted():
+    """FAKE_WHISPER_SCRIPT=file with one phrase per line: each loud recording 'hears' the next phrase."""
+    f = os.environ.get("FAKE_WHISPER_SCRIPT")
+    if f and os.path.exists(f):
+        lines = open(f, encoding="utf-8").read().splitlines()
+        if lines:
+            open(f, "w", encoding="utf-8").write("\n".join(lines[1:]))
+            return lines[0]
+    return "hello from the test"
 
 
 def _loud(path):
