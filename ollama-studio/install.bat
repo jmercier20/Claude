@@ -21,6 +21,11 @@ choice /M "Also install CAD tools (PDF to DXF converter for LibreCAD, about 60 M
 if errorlevel 2 goto skipcad
 ".venv\Scripts\python.exe" -m pip install -r requirements-cad.txt
 :skipcad
+echo.
+choice /M "Also install Excel tools (create and edit spreadsheets, about 1 MB)"
+if errorlevel 2 goto skipexcel
+".venv\Scripts\python.exe" -m pip install -r requirements-excel.txt
+:skipexcel
 if not exist data mkdir data
 rem Only you (and Windows itself) can open the data folder.
 icacls data /inheritance:r /grant:r "%USERNAME%:(OI)(CI)F" "SYSTEM:(OI)(CI)F" >nul

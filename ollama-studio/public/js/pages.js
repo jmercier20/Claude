@@ -167,6 +167,7 @@ export function renderFilesPage(v) {
 export function fileMenuItems(f) {
   return [
     { icon: 'paperclip', label: 'Attach to new message', onClick: () => attachExisting(f) },
+    ...(/\.(xlsx|xlsm|xls|ods|csv|tsv)$/i.test(f.name) ? [{ icon: 'edit', label: 'Edit cells…', onClick: () => import('./spreadsheets.js').then(m => m.openGrid(f)).catch(e => toast(e.message, 'err')) }] : []),
     ...(f.kind === 'pdf' ? [{ icon: 'cube', label: 'Convert to DXF (for LibreCAD)…', onClick: () => import('./pdf2dxf.js').then(m => m.openConverter(f)).catch(e => toast(e.message, 'err')) }] : []),
     { icon: 'download', label: 'Download original', onClick: async () => { const b = await getFileBlob(f); b ? download(f.name, b) : toast('Original file not available', 'err'); } },
     { icon: 'file', label: 'Download extracted text', onClick: () => download(f.name.replace(/\.[^.]+$/, '') + '.txt', f.text) },
@@ -392,8 +393,10 @@ export function renderPanel() {
   body.innerHTML = `<div class="pv-title">${icon(kindIcon[f.kind] || 'file', 18)}<h3 title="${esc(f.name)}">${esc(f.name)}</h3>
     <button class="icon-btn" data-attach title="Attach to next message">${icon('paperclip', 16)}</button>
     ${f.kind === 'pdf' ? `<button class="icon-btn" data-dxf title="Convert to DXF (for LibreCAD)">${icon('cube', 16)}</button>` : ''}
+    ${/\.(xlsx|xlsm|xls|ods|csv|tsv)$/i.test(f.name) ? `<button class="icon-btn" data-grid title="Edit cells (saves a new version)">${icon('edit', 16)}</button>` : ''}
     <button class="icon-btn" data-dl title="Download">${icon('download', 16)}</button></div><div class="pv"></div>`;
   $('[data-attach]', body).onclick = () => { if (S.pending.includes(f)) return toast('Already attached'); attachExisting(f); };
+  $('[data-grid]', body)?.addEventListener('click', () => import('./spreadsheets.js').then(m => m.openGrid(f)).catch(e => toast(e.message, 'err')));
   $('[data-dxf]', body)?.addEventListener('click', () => import('./pdf2dxf.js').then(m => m.openConverter(f)).catch(e => toast(e.message, 'err')));
   $('[data-dl]', body).onclick = async () => { const b = await getFileBlob(f); b ? download(f.name, b) : download(f.name + '.txt', f.text); };
   if (f.processing) { $('.pv', body).innerHTML = '<div style="display:flex;gap:8px;align-items:center" class="muted"><span class="spinner"></span>Reading file…</div>'; return; }

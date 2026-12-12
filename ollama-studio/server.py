@@ -31,6 +31,7 @@ import readai
 import telegram_bot
 import security
 import pdf2dxf
+import excel
 import storage
 
 OLLAMA = urlsplit(config.OLLAMA_HOST if "://" in config.OLLAMA_HOST else "http://" + config.OLLAMA_HOST)
@@ -176,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/info":
             return self.send_json({"app": config.APP_NAME, "version": config.VERSION, "port": config.PORT, "ollama": OLLAMA.geturl(),
                                    "whisper": WHISPER_AVAILABLE, "fts": storage.HAS_FTS})
-        if integrations.handle(self) or readai.handle(self) or telegram_bot.handle(self) or security.handle(self) or pdf2dxf.handle(self) or backup.handle(self) or storage.handle(self):
+        if integrations.handle(self) or readai.handle(self) or telegram_bot.handle(self) or security.handle(self) or pdf2dxf.handle(self) or excel.handle(self) or backup.handle(self) or storage.handle(self):
             return
         if self.command in ("GET", "HEAD"):
             return self.static(head=self.command == "HEAD")

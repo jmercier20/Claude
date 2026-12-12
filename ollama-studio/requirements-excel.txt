@@ -1,0 +1,2 @@
+# Optional: create and edit Excel files (assistant tools and the grid editor)
+openpyxl>=3.1

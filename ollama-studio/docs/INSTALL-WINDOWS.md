@@ -146,6 +146,27 @@ Then start Ollama Studio again.
 
 **In LibreCAD:** hide the **SCAN** layer to see only the traced lines, and hide **DETAILS** to see only the walls. Scans need some cleanup, mainly doors, furniture and text. Vector PDFs come out almost perfect.
 
+## Excel: create and edit spreadsheets
+
+**Install the Excel tools once** (about 1 MB). Close Ollama Studio, then pick one:
+- Double-click **`install.bat`** and answer **Y** to *"Also install Excel tools"*.
+- Or, in PowerShell in the `ollama-studio` folder:
+  ```bash
+  .venv\Scripts\python -m pip install -r requirements-excel.txt
+  ```
+
+Then start Ollama Studio again and press **Ctrl+F5** in the browser.
+
+**Use it:**
+- **Ask in chat**, for example *"Make a budget spreadsheet for 2027 with monthly income, expenses and a total row"*, or *"In Budget 2027, add a VAT column at 15%"*. Pick the **📊 Spreadsheet assistant** for best results.
+- New files appear in **Files**. Edits always make a **new copy** ("… (edited).xlsx"); you approve each edit first, and the original is never changed.
+- **Edit cells yourself:** open a spreadsheet in Files and click the **pencil** button (or **⋯ → Edit cells…**). Type values or formulas, then **Save as new version**.
+- **Open in Excel:** click **Download** in the preview, then open the file.
+
+**Limits:** charts, pictures, pivot tables and comments are not kept in the edited copy (you're warned first). Totals are recalculated by Excel when you open the file.
+
+**OneDrive (optional, Microsoft 365):** the assistant can also read and change Excel files directly in OneDrive. Add the **`Files.ReadWrite`** permission to your app registration (see [CONNECTORS.md](CONNECTORS.md)), then on the **Connectors** page click **Disconnect** and **Connect** again on Microsoft 365. Each change asks for approval; OneDrive keeps the old version in its version history.
+
 ## Updating later
 
 ```bash
@@ -170,4 +191,5 @@ Then restart Ollama Studio. With autostart, sign out of Windows and back in. Oth
 | Security: "Fee Studio is not running" | Start Fee Studio, or check its address in Security → Settings |
 | Can't sign in right after a security check-up | The password-guessing test blocks sign-in from this PC for 5 minutes. Wait, then sign in |
 | Talking to the assistant doesn't work | **Settings → Voice → Test my voice setup**: it checks the microphone, speech recognition and voice output, and says what to fix. For private, offline voice, close Ollama Studio, run `install.bat`, answer **Y** to the voice question, and start it again |
+| Spreadsheet: "The Excel add-on isn't installed yet" | Close Ollama Studio, run `install.bat`, answer **Y** to "Excel tools", start it again |
 | Telegram bot doesn't answer | Connectors → Telegram: is **Bot is on** ticked? The dialog shows the last problem, if any |

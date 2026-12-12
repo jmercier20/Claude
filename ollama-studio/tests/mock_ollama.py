@@ -116,7 +116,23 @@ class H(BaseHTTPRequestHandler):
             title = "Mock chat title" if "title" in last.lower() else "Mock answer"
             return self.send({"message": {"role": "assistant", "content": title}, "done": True})
         parts = []
-        if not after_tool and "remember that" in last.lower() and "remember" in tools:
+        sheet_call = None
+        low = last.lower()
+        if not after_tool and "budget spreadsheet" in low and "create_spreadsheet" in tools:
+            sheet_call = ("create_spreadsheet", {"name": "Budget 2027", "sheets": [{"name": "Budget", "columns": [{"header": "Month"}, {"header": "Income", "format": "currency"}, {"header": "Expenses", "format": "currency"}, {"header": "Net", "format": "currency"}],
+                          "rows": [["Jan", 5000, 3200, "=B2-C2"], ["Feb", 5200, 3100, "=B3-C3"], ["Mar", 4800, 3900, "=B4-C4"]], "totals": {"columns": ["Income", "Expenses", "Net"]}, "filter": True}]})
+        elif not after_tool and "add vat" in low and "edit_spreadsheet" in tools:
+            sheet_call = ("edit_spreadsheet", {"file": "Budget 2027", "operations": [{"op": "add_column", "sheet": "Budget", "header": "VAT", "formula": "B{r}*0.15", "format": "currency", "last_row": 4}]})
+        elif not after_tool and "read my budget" in low and "read_spreadsheet" in tools:
+            sheet_call = ("read_spreadsheet", {"file": "Budget 2027"})
+        elif not after_tool and "onedrive sheet" in low and "onedrive_excel_write" in tools:
+            sheet_call = ("onedrive_excel_write", {"id": "ITEM1", "sheet": "Sales", "range": "C2:C3", "values": [["=A2*B2"], ["=A3*B3"]]})
+        elif not after_tool and "list onedrive" in low and "onedrive_excel_read" in tools:
+            sheet_call = ("onedrive_excel_read", {"id": "ITEM1", "sheet": "Sales"})
+        if sheet_call:
+            parts.append({"message": {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": sheet_call[0], "arguments": sheet_call[1]}}]}, "done": False})
+            parts.append({"message": {"role": "assistant", "content": ""}, "done": True, "eval_count": 5, "eval_duration": 100000000})
+        elif not after_tool and "remember that" in last.lower() and "remember" in tools:
             parts.append({"message": {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "remember", "arguments": {"fact": last.lower().split("remember that", 1)[1].strip()}}}]}, "done": False})
             parts.append({"message": {"role": "assistant", "content": ""}, "done": True, "eval_count": 5, "eval_duration": 100000000})
         elif not after_tool and "add a task" in last.lower() and "create_task" in tools:

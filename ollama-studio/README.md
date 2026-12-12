@@ -71,17 +71,25 @@ On macOS / Linux, run `python3 server.py` instead.
 - The PDF is never changed. The DXF is downloaded and also saved in Files next to the PDF.
 - Needs the optional **CAD tools** add-on (`install.bat` → Y).
 
+### Excel spreadsheets
+- Ask the assistant to **create** a spreadsheet or **change** one in Files (add columns, formulas, totals, sort, filter, formatting). Use the **📊 Spreadsheet assistant**.
+- Edits are shown for approval and saved as a **new copy** ("… (edited).xlsx"). The original is never changed.
+- **Edit cells yourself:** open a spreadsheet in Files and click the **pencil** button.
+- Formulas stay live in Excel. Charts, pictures and pivot tables aren't kept in edited copies (you're warned first).
+- With Microsoft 365 connected, it can also edit Excel files **in OneDrive** (with approval).
+- Needs the optional **Excel tools** add-on (`install.bat` → Y).
+
 ### Files
 Import almost anything: PDF (scanned pages are sent as images), Word, Excel/CSV, PowerPoint, OpenDocument, CAD (DXF, DWG, STL, OBJ, STEP, IGES), images, audio (transcribed with Whisper), code, ZIP and EPUB. Each file gets a full preview.
 
 ### Connectors (tools the assistant can use)
 | Connector | What it does |
 |---|---|
-| Calculator & clock, Files library, Tasks & notes, Memory, Meetings, Security check-up | Built in, no setup |
+| Calculator & clock, Files library, Tasks & notes, Memory, Meetings, Security check-up, Excel spreadsheets | Built in, no setup |
 | Web search & fetch | Searches the web and reads pages (no API key) |
 | **read.ai** | Receives meeting reports automatically |
 | **Telegram** | Chat with your assistant from your phone, by text or voice note. No public address needed |
-| Microsoft 365 | Outlook mail, calendar, contacts, OneDrive |
+| Microsoft 365 | Outlook mail, calendar, contacts, OneDrive, Excel files in OneDrive |
 | QuickBooks Online | Customers, invoices and reports (read-only) |
 | Custom webhooks | Anything else, through Zapier, Make, n8n, Power Automate or your own API |
 
@@ -106,6 +114,7 @@ config.py · auth.py · storage.py (SQLite + full-text search) · backup.py
 integrations.py    web search / fetch, webhooks, QuickBooks OAuth
 readai.py          read.ai webhook + meeting import, filing rules
 pdf2dxf.py         PDF → DXF converter (tracing scans with OpenCV, writing DXF with ezdxf)
+excel.py           create / edit / read Excel files (openpyxl)
 telegram_bot.py    Telegram bot (long polling)
 security.py        read-only security check-up of this PC, Ollama Studio and Fee Studio
 public/js/         app.js · chat.js · org.js · notes.js · tasks.js · meetings.js · boards.js · memory.js · compare.js · …

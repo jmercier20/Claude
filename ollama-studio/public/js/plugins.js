@@ -9,7 +9,7 @@ export const getPluginsState = () => state;
 export function setPluginsState(obj) { for (const k of Object.keys(state)) delete state[k]; Object.assign(state, obj); localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
 export const pState = (id) => (state[id] ||= { enabled: false, config: {} });
 // Connectors are switched on/off per space. Built-in helpers are on by default in every space.
-const DEFAULT_ON = ['utilities', 'library', 'organizer', 'memory', 'meetings'];
+const DEFAULT_ON = ['utilities', 'library', 'organizer', 'memory', 'meetings', 'excel'];
 export function isEnabled(id, space = ctx.space?.()) {
   const st = pState(id);
   const v = st.spaces?.[space];
@@ -118,7 +118,7 @@ const web = {
 };
 
 /* ================================================================ Microsoft 365 (Graph, browser PKCE) */
-const M365_SCOPES = 'openid profile offline_access User.Read Mail.Read Mail.Send Calendars.ReadWrite Files.Read.All Contacts.Read';
+const M365_SCOPES = 'openid profile offline_access User.Read Mail.Read Mail.Send Calendars.ReadWrite Files.Read.All Files.ReadWrite Contacts.Read';
 const M365_KEY = 'fs.m365.tokens';
 const m365Tokens = () => { try { return JSON.parse(localStorage.getItem(M365_KEY)) || null; } catch { return null; } };
 const m365Redirect = () => `${location.origin}/oauth-callback.html`;
@@ -162,7 +162,7 @@ const m365 = {
   setupHelp: () => `<ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.6">
     <li>Go to <a href="https://entra.microsoft.com" target="_blank" rel="noopener">entra.microsoft.com</a> → App registrations → <b>New registration</b>.</li>
     <li>Redirect URI: platform <b>Single-page application (SPA)</b>, URL <code>${esc(m365Redirect())}</code></li>
-    <li>API permissions → Microsoft Graph → Delegated: <code>Mail.Read, Mail.Send, Calendars.ReadWrite, Files.Read.All, Contacts.Read, User.Read</code></li>
+    <li>API permissions → Microsoft Graph → Delegated: <code>Mail.Read, Mail.Send, Calendars.ReadWrite, Files.Read.All, Files.ReadWrite, Contacts.Read, User.Read</code></li>
     <li>Copy the <b>Application (client) ID</b> here, then click Connect.</li></ol>`,
   async status() {
     const t = m365Tokens();
@@ -262,6 +262,36 @@ const m365 = {
         const r = await graph(`/me/contacts?$top=20&$select=displayName,emailAddresses,mobilePhone,businessPhones,companyName,jobTitle&$filter=startswith(displayName,'${encodeURIComponent(query.replace(/'/g, "''"))}')`);
         return r.value.map(c => `• ${c.displayName} — ${c.emailAddresses.map(e => e.address).join(', ')}${c.companyName ? ` · ${c.companyName}` : ''}${c.jobTitle ? ` · ${c.jobTitle}` : ''}${c.mobilePhone ? ` · ${c.mobilePhone}` : ''}`).join('\n') || 'No contacts found.';
       },
+    },
+    {
+      name: 'onedrive_excel_read', description: 'Read an Excel workbook stored in OneDrive / SharePoint, directly (no download): its sheets, or the values and formulas of a sheet or range. Get the file id with onedrive_search_files.',
+      parameters: { type: 'object', properties: { id: { type: 'string', description: 'OneDrive file id' }, sheet: { type: 'string', description: 'Sheet name (omit to list sheets)' }, range: { type: 'string', description: 'e.g. A1:F40 (omit for the used range)' } }, required: ['id'] },
+      run: async ({ id, sheet, range }) => {
+        const base = `/me/drive/items/${encodeURIComponent(id)}/workbook/worksheets`;
+        if (!sheet) { const r = await graph(base + '?$select=name,position'); return 'Sheets: ' + r.value.map(w => w.name).join(', '); }
+        const ws = `${base}/${encodeURIComponent(`'${sheet.replace(/'/g, "''")}'`)}`;
+        const r = await graph(range ? `${ws}/range(address='${encodeURIComponent(range)}')?$select=address,values,formulas` : `${ws}/usedRange?$select=address,values,formulas`);
+        const out = [`Sheet ${sheet}, range ${r.address}`];
+        (r.values || []).slice(0, 300).forEach((row, i) => out.push(row.map((v, j) => { const f = r.formulas?.[i]?.[j]; return typeof f === 'string' && f.startsWith('=') ? `${v} [${f}]` : v; }).join(' | ')));
+        return out.join('\n').slice(0, 40000);
+      },
+    },
+    {
+      name: 'onedrive_excel_write', write: true, verb: 'change an Excel file in OneDrive', description: 'Write values or formulas into a range of an Excel workbook in OneDrive / SharePoint (changes the file in place; the user approves first, and OneDrive keeps the previous version in its version history). Values is a 2-D array matching the range size; strings starting with "=" are formulas.',
+      parameters: { type: 'object', properties: { id: { type: 'string' }, sheet: { type: 'string' }, range: { type: 'string', description: 'Top-left-to-bottom-right, e.g. E1:E25' }, values: { type: 'array', items: { type: 'array' } } }, required: ['id', 'sheet', 'range', 'values'] },
+      confirm: (a) => `<div class="approve-card">OneDrive file <b>${esc(a.id)}</b>, sheet <b>${esc(a.sheet)}</b>, range <b>${esc(a.range)}</b><pre class="pv-text" style="margin-top:6px;max-height:200px">${esc((a.values || []).slice(0, 15).map(r => r.join(' | ')).join('\n'))}</pre><div class="muted" style="font-size:12px">OneDrive keeps the previous version in its version history.</div></div>`,
+      run: async ({ id, sheet, range, values }) => {
+        const ws = `/me/drive/items/${encodeURIComponent(id)}/workbook/worksheets/${encodeURIComponent(`'${sheet.replace(/'/g, "''")}'`)}`;
+        const formulas = (values || []).map(row => row.map(v => (v === null || v === undefined) ? '' : v));
+        const r = await graph(`${ws}/range(address='${encodeURIComponent(range)}')`, { method: 'PATCH', body: JSON.stringify({ formulas }) });
+        return `Updated ${r.address || range} in “${sheet}”. Excel recalculated the workbook.`;
+      },
+    },
+    {
+      name: 'onedrive_excel_add_sheet', write: true, verb: 'add a sheet to an Excel file in OneDrive', description: 'Add a new worksheet to an Excel workbook in OneDrive / SharePoint.',
+      parameters: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' } }, required: ['id', 'name'] },
+      confirm: (a) => `<div class="approve-card">Add sheet <b>${esc(a.name)}</b> to OneDrive file <b>${esc(a.id)}</b></div>`,
+      run: async ({ id, name }) => { const r = await graph(`/me/drive/items/${encodeURIComponent(id)}/workbook/worksheets/add`, { method: 'POST', body: JSON.stringify({ name }) }); return `Added sheet “${r.name || name}”.`; },
     },
   ],
 };
@@ -440,7 +470,15 @@ const securityPlugin = {
   ],
 };
 
-export const PLUGINS = [utilities, library, organizer, memoryPlugin, meetingsPlugin, securityPlugin, web, m365, quickbooks, telegramPlugin, webhooks];
+/* ================================================================ Excel spreadsheets (local files) */
+const excelPlugin = {
+  id: 'excel', name: 'Excel spreadsheets', icon: 'table', category: 'Built-in',
+  description: 'Create new Excel files and edit existing ones from the chat (budgets, trackers, lists, reports). Formulas stay live in Excel. Edits are saved as a new copy; the original is never changed.',
+  status: async () => { try { const s = await (await fetch('integrations/excel/status')).json(); return s.available ? { connected: true, account: 'Ready' } : { connected: false, configured: false, account: '' }; } catch { return { connected: false }; } },
+  tools: () => ctx.sheetDefs || [],
+};
+
+export const PLUGINS = [utilities, library, organizer, memoryPlugin, meetingsPlugin, excelPlugin, securityPlugin, web, m365, quickbooks, telegramPlugin, webhooks];
 export const getPlugin = (id) => PLUGINS.find(p => p.id === id);
 
 /** Tools from enabled plugins (or only the given plugin ids, e.g. an assistant's own list), tagged with their plugin. */

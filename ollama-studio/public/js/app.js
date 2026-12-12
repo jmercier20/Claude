@@ -22,10 +22,11 @@ import * as boards from './boards.js';
 import * as memory from './memory.js';
 import { renderCompare } from './compare.js';
 import * as security from './security.js';
+import * as sheets from './spreadsheets.js';
 import { openSettings, backupNow } from './settings.js';
 
 const app = $('#app');
-const APP_VERSION = '2.4.0'; // must match VERSION in config.py
+const APP_VERSION = '2.5.0'; // must match VERSION in config.py
 const api = new Ollama(() => settings.baseUrl);
 const tts = new TTS(() => settings);
 const stt = new STT(() => settings);
@@ -366,7 +367,7 @@ async function boot() {
   setSpace(S.spaceId);
   initPlugins({ getFiles: () => S.files.filter(f => inSpace(f)), processFile, toast, onChange: () => pushMeta('plugins'), space: () => S.spaceId, org: orgTools,
     meet: meetings.meetingTools, remember: (text, chat) => memory.addMemory(text, chat ? { type: 'chat', id: chat.id } : null).then(() => `Saved to memory: "${text}"`),
-    readaiSetup: meetings.readaiSetup, security: security.securityTools, securitySettings: security.securitySettings, telegramSetup: () => import('./telegram.js').then(m => m.telegramSetup()) });
+    readaiSetup: meetings.readaiSetup, security: security.securityTools, sheetDefs: sheets.SHEET_TOOL_DEFS, securitySettings: security.securitySettings, telegramSetup: () => import('./telegram.js').then(m => m.telegramSetup()) });
   bindGlobal();
   try { await loadData(); } catch (e) {
     $('#view').innerHTML = `<div class="page"><div class="empty">Can't load your data from the Ollama Studio server: ${esc(e.message)}<br>Make sure Ollama Studio is running (start.bat), then reload this page.</div></div>`;
@@ -374,6 +375,7 @@ async function boot() {
   }
   await seed().catch(e => console.warn('seed', e));
   await security.ensureAssistant().catch(e => console.warn('security seed', e));
+  await sheets.ensureAssistant(db).catch(e => console.warn('sheets seed', e));
   security.loadRiskCount().then(() => renderSidebar());
   if (!spaces().find(s => s.id === S.spaceId)) setSpace(spaces()[0].id); else setSpace(S.spaceId);
   if (!localStorage.getItem('fs.migrated')) {

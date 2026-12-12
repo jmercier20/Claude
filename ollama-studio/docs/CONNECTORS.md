@@ -54,7 +54,7 @@ Telegram needs Ollama Studio to be running (autostart recommended).
 1. Go to [entra.microsoft.com](https://entra.microsoft.com) → *Applications* → *App registrations* → **New registration**.
    - Name: `Ollama Studio`. Supported accounts: *Accounts in any organizational directory and personal Microsoft accounts* (or your organization only).
    - Redirect URI: platform **Single-page application (SPA)**, URL exactly as shown in Ollama Studio's setup dialog (for example `https://<computer>.<tailnet>.ts.net:8444/oauth-callback.html`). Add `http://localhost:9000/oauth-callback.html` too if you also use it on this computer.
-2. *API permissions* → *Add a permission* → *Microsoft Graph* → *Delegated*: `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`, `Files.Read.All`, `Contacts.Read`, `User.Read`.
+2. *API permissions* → *Add a permission* → *Microsoft Graph* → *Delegated*: `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`, `Files.Read.All`, `Files.ReadWrite` (to edit Excel files in OneDrive), `Contacts.Read`, `User.Read`.
 3. Copy the **Application (client) ID** into Ollama Studio → Connectors → Microsoft 365 → *Set up*, then **Save & connect** and sign in.
 
 **Test:** "What's on my calendar tomorrow?" Then "Draft an email to me with that list". You'll be asked to approve before anything is sent.
