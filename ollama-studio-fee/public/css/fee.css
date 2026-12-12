@@ -219,3 +219,50 @@ input.color-in, .field input[type=color] { width: 54px; height: 34px; padding: 2
 .mem-rev textarea, .mem-rev select { padding: 6px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); min-width: 0; resize: vertical; font-size: 14px; }
 .mem-rev input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; margin-top: 8px; }
 @media (max-width: 760px) { .mem-rev { grid-template-columns: 20px 1fr; } .mem-rev select { grid-column: 2; } }
+
+/* ---------------------------------------------------------------- Outlook (mail, calendar, Teams) */
+.ms-tabs { margin: 0 0 14px; padding: 0; }
+.ms-tabs button { display: inline-flex; align-items: center; gap: 6px; }
+.ms-mail { display: grid; grid-template-columns: 190px minmax(260px, 380px) 1fr; gap: 14px; min-height: 60vh; }
+.ms-folders { display: flex; flex-direction: column; gap: 1px; }
+.ms-folder { display: flex; justify-content: space-between; gap: 6px; padding: 6px 10px; border-radius: 8px; text-align: left; font-size: 14px; }
+.ms-folder:hover { background: var(--hover); } .ms-folder.active { background: var(--accent-softer); color: var(--accent); font-weight: 500; }
+.ms-folder b { font-size: 12px; color: var(--accent); }
+.ms-list { min-width: 0; }
+.ms-list [data-list] { border: 1px solid var(--border-soft); border-radius: 12px; overflow: hidden; background: var(--surface-2); max-height: 70vh; overflow-y: auto; }
+.ms-msg { padding: 9px 12px; border-bottom: 1px solid var(--border-soft); cursor: pointer; min-width: 0; }
+.ms-msg:hover { background: var(--hover); } .ms-msg.active { background: var(--accent-softer); }
+.ms-msg.unread { border-left: 3px solid var(--accent); } .ms-msg.unread .ms-from, .ms-msg.unread .ms-subj { font-weight: 600; }
+.ms-from { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; } .ms-from .muted { font-size: 12px; font-weight: 400; flex: none; }
+.ms-subj, .ms-prev { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; } .ms-prev { color: var(--muted); font-size: 12.5px; }
+.ms-subj .ic { display: inline-block; vertical-align: -1px; margin-right: 3px; }
+.ms-read { min-width: 0; }
+.ms-read-head { display: flex; align-items: center; gap: 6px; } .ms-read-head h2 { font: 400 22px/1.25 var(--heading-font); margin: 0; }
+.ms-back { display: none; transform: rotate(180deg); }
+.ms-meta { font-size: 13.5px; margin: 8px 0; }
+.ms-actions, .ms-atts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ms-imgnote { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+.ms-frame { width: 100%; height: 62vh; border: 1px solid var(--border-soft); border-radius: 10px; background: #fff; }
+.ms-cal { display: grid; grid-template-columns: 210px 1fr; gap: 16px; }
+.ms-calrow { margin: 0 0 6px; font-size: 14px; } .ms-calrow .cdot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.ms-calbar { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.ms-calbar h3 { margin: 0 auto 0 6px; font: 400 20px var(--heading-font); }
+.ms-calbar [data-prev] .ic { transform: rotate(180deg); }
+.ag-day { margin-bottom: 12px; } .ag-date { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 4px 2px; }
+.ag-day.today .ag-date { color: var(--accent); }
+.ag-ev { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--border-soft); border-left: 4px solid var(--cc); border-radius: 10px; background: var(--surface-2); margin-bottom: 6px; cursor: pointer; }
+.ag-ev:hover { background: var(--hover); } .ag-ev.past { opacity: .6; } .ag-ev.live { box-shadow: 0 0 0 2px var(--accent-soft); }
+.ag-time { width: 62px; flex: none; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ag-main { flex: 1; min-width: 0; } .ag-title { font-weight: 500; } .ag-sub { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-none { font-size: 13px; padding: 2px 4px 6px; }
+.badge.teams { background: #e8e6f8; color: #4b45a8; }
+.ms-next { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ev-detail { display: flex; flex-direction: column; gap: 8px; font-size: 14px; } .ev-detail .ic, .ev-detail .cdot { display: inline-block; vertical-align: -2px; }
+.ev-detail .cdot { width: 9px; height: 9px; border-radius: 50%; } .ev-att { display: flex; flex-wrap: wrap; gap: 4px; }
+@media (max-width: 1000px) {
+  .ms-mail { grid-template-columns: 1fr; } .ms-folders { flex-direction: row; overflow-x: auto; gap: 4px; } .ms-folder { white-space: nowrap; }
+  .ms-folders .btn { margin-top: 0 !important; flex: none; }
+  .ms-mail.has-open .ms-list, .ms-mail.has-open .ms-folders { display: none; } .ms-back { display: grid; }
+  .ms-mail:not(.has-open) .ms-read { display: none; }
+  .ms-cal { grid-template-columns: 1fr; } .ms-cals { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+}

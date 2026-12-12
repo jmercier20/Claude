@@ -131,6 +131,7 @@ Never run `tailscale serve reset` (it removes your other apps). To remove only F
 3. **Settings → Backups & data:** the daily backup is already on. Click **Back up now** once to see it work.
 4. **More → Memory → Import:** bring in what Claude remembers about Fee (paste it, or choose Claude's export .zip). Review the list and choose Personal or Business for each item.
 5. **More → Travel days:** add the trips from the last 12 months.
+6. **Outlook (mail, calendars, Teams):** connect Microsoft 365 once: follow the *Microsoft 365* section of `docs/CONNECTORS.md` (about 10 minutes, free). Sign in once on the computer and once on the phone (sign-in is remembered per browser). Then click **Outlook** in the sidebar.
 
 ---
 

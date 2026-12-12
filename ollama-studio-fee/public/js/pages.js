@@ -290,7 +290,7 @@ export function renderConnectors(v) {
     }).catch(e => { $('.st', card).textContent = e.message; });
   }
 }
-async function connectorSetup(p) {
+export async function connectorSetup(p) {
   if (p.load) { try { await p.load(); } catch (e) { toast(e.message, 'err'); } }
   const cfg = pState(p.id).config;
   const st = await p.status().catch(() => ({}));

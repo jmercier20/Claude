@@ -118,9 +118,9 @@ const web = {
 };
 
 /* ================================================================ Microsoft 365 (Graph, browser PKCE) */
-const M365_SCOPES = 'openid profile offline_access User.Read Mail.Read Mail.Send Calendars.ReadWrite Files.Read.All Contacts.Read';
+const M365_SCOPES = 'openid profile offline_access User.Read Mail.Read Mail.Send Calendars.ReadWrite Calendars.Read.Shared Files.Read.All Contacts.Read';
 const M365_KEY = 'fs.m365.tokens';
-const m365Tokens = () => { try { return JSON.parse(localStorage.getItem(M365_KEY)) || null; } catch { return null; } };
+export const m365Tokens = () => { try { return JSON.parse(localStorage.getItem(M365_KEY)) || null; } catch { return null; } };
 const m365Redirect = () => `${location.origin}/oauth-callback.html`;
 async function m365TokenRequest(form) {
   const { clientId, tenant = 'common' } = pState('m365').config;
@@ -140,16 +140,20 @@ async function m365Access() {
   if (t.exp > Date.now()) return t.access;
   return (await m365TokenRequest({ grant_type: 'refresh_token', refresh_token: t.refresh })).access;
 }
-async function graph(path, opts = {}) {
-  const r = await fetch('https://graph.microsoft.com/v1.0' + path, {
+/** Call Microsoft Graph. `path` is "/me/..." or a full @odata.nextLink URL. */
+export async function graph(path, opts = {}) {
+  const url = path.startsWith('https://graph.microsoft.com/') ? path : 'https://graph.microsoft.com/v1.0' + path;
+  const r = await fetch(url, {
     ...opts, headers: { Authorization: 'Bearer ' + await m365Access(), ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...opts.headers },
   });
   if (r.status === 202 || r.status === 204) return {};
   const j = await r.json().catch(() => ({}));
+  if (r.status === 401 || r.status === 403) throw new Error(`Microsoft refused this (${j.error?.code || r.status}). Reconnect Microsoft 365 on the Connectors page, and check the app's API permissions include everything listed in the setup steps.`);
+  if (r.status === 429) throw new Error('Microsoft asks us to slow down. Wait a minute and press Refresh.');
   if (!r.ok) throw new Error(j.error?.message || r.statusText);
   return j;
 }
-const person = (r) => r?.emailAddress ? `${r.emailAddress.name} <${r.emailAddress.address}>` : '';
+export const person = (r) => r?.emailAddress ? `${r.emailAddress.name} <${r.emailAddress.address}>` : '';
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const m365 = {
@@ -162,7 +166,7 @@ const m365 = {
   setupHelp: () => `<ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.6">
     <li>Go to <a href="https://entra.microsoft.com" target="_blank" rel="noopener">entra.microsoft.com</a> → App registrations → <b>New registration</b>.</li>
     <li>Redirect URI: platform <b>Single-page application (SPA)</b>, URL <code>${esc(m365Redirect())}</code></li>
-    <li>API permissions → Microsoft Graph → Delegated: <code>Mail.Read, Mail.Send, Calendars.ReadWrite, Files.Read.All, Contacts.Read, User.Read</code></li>
+    <li>API permissions → Microsoft Graph → Delegated: <code>Mail.Read, Mail.Send, Calendars.ReadWrite, Calendars.Read.Shared, Files.Read.All, Contacts.Read, User.Read</code> (Teams meetings come from the calendar; no extra permission needed)</li>
     <li>Copy the <b>Application (client) ID</b> here, then click Connect.</li></ol>`,
   async status() {
     const t = m365Tokens();

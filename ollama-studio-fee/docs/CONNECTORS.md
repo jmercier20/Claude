@@ -28,6 +28,10 @@ More connectors (Telegram, WhatsApp, Signal, email, Google, read.ai…) arrive i
 2. *API permissions* → *Add a permission* → *Microsoft Graph* → *Delegated*: `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`, `Files.Read.All`, `Contacts.Read`, `User.Read`.
 3. Copy the **Application (client) ID** into Fee Studio → Connectors → Microsoft 365 → *Set up*, then **Save & connect** and sign in.
 
+**What you get:** the assistant tools above, plus the **Outlook** section in the sidebar (mail, all calendars, Teams meetings).
+
+**Already connected before December 2026?** One permission was added (`Calendars.Read.Shared`, for calendars other people share with you). Add it in Entra (step 2), then in Fee Studio: Connectors → Microsoft 365 → *Set up* → **Reconnect**.
+
 **Test:** "What's on my calendar tomorrow?" Then "Draft an email to me with that list". You'll be asked to approve before anything is sent.
 The sign-in is remembered **per browser**: sign in once on each device that should use it.
 

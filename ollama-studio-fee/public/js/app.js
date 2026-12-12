@@ -19,6 +19,7 @@ import * as templates from './templates.js';
 import { openPalette } from './palette.js';
 import * as travel from './travel.js';
 import * as memory from './memory.js';
+import * as microsoft from './microsoft.js';
 import { openSettings, backupNow } from './settings.js';
 
 const app = $('#app');
@@ -39,12 +40,12 @@ Object.assign(A, {
   templateMenu: templates.templateMenu, saveAsTemplate: templates.saveAsTemplate,
   createFolder: org.createFolder, editSmartFolder: org.editSmartFolder, editAssistant: assistants.editAssistant, editPrompt: prompts.editPrompt,
   openSettings, backupNow, checkConnection, loadModels,
-  removeRec: remove, deleteItems, askAbout, startWithAssistant, editMemory: memory.editMemory,
+  removeRec: remove, deleteItems, askAbout, startWithAssistant, editMemory: memory.editMemory, connectorSetup: pages.connectorSetup,
   onSpaceChange: () => chat.updateComposer(),
 });
 
 /* ============================================================== routing */
-const PAGES = ['projects', 'files', 'models', 'chats', 'connectors', 'notes', 'tasks', 'prompts', 'assistants', 'templates', 'travel', 'memory'];
+const PAGES = ['projects', 'files', 'models', 'chats', 'connectors', 'notes', 'tasks', 'prompts', 'assistants', 'templates', 'travel', 'memory', 'microsoft'];
 export function navigate(hash) { if (location.hash !== hash) location.hash = hash; else route(); }
 function route() {
   const [, view = 'new', id] = location.hash.split('/');
@@ -78,7 +79,7 @@ function renderSidebar() {
   $('#sb-search').innerHTML = `${icon('search', 15)}<span>Search</span><kbd>Ctrl K</kbd>`;
   $('#new-chat').innerHTML = `<span class="plus">${icon('plus', 16)}</span>New chat`;
   const due = tasks.dueSoonCount();
-  const nav = [['chats', 'chat', 'Chats'], ['projects', 'folder', 'Projects'], ['notes', 'note', 'Notes'], ['tasks', 'task', 'Tasks', due], ['files', 'files', 'Files']];
+  const nav = [['chats', 'chat', 'Chats'], ['projects', 'folder', 'Projects'], ['notes', 'note', 'Notes'], ['tasks', 'task', 'Tasks', due], ['files', 'files', 'Files'], ['microsoft', 'mail', 'Outlook']];
   const tl = travel.alertLevel();
   const more = [['travel', 'globe', 'Travel days', tl === 'ok' ? 0 : '!'], ['memory', 'bulb', 'Memory'], ['assistants', 'bot', 'Assistants'], ['prompts', 'slash', 'Prompts'], ['templates', 'layout', 'Templates'], ['models', 'cpu', 'Models'], ['connectors', 'plug', 'Connectors']];
   const btn = ([v, ic, label, badge]) => `<button data-view="${v}" class="nav-item ${S.view === v || (v === 'projects' && S.view === 'project') || (v === 'notes' && S.view === 'note') ? 'active' : ''}">${icon(ic)}${label}${badge ? `<span class="nav-badge" title="${v === 'travel' ? 'Close to a stay limit' : 'Due today or overdue'}">${badge}</span>` : ''}</button>`;
@@ -131,7 +132,7 @@ function render() {
   const views = {
     chat: chat.renderChat, chats: chat.renderChatsPage, projects: pages.renderProjects, project: pages.renderProject, files: pages.renderFilesPage,
     models: pages.renderModels, connectors: pages.renderConnectors, notes: notes.renderNotes, note: notes.renderNote, tasks: tasks.renderTasks,
-    prompts: prompts.renderPrompts, assistants: assistants.renderAssistants, templates: templates.renderTemplates, travel: travel.renderTravel, memory: memory.renderMemory,
+    prompts: prompts.renderPrompts, assistants: assistants.renderAssistants, templates: templates.renderTemplates, travel: travel.renderTravel, memory: memory.renderMemory, microsoft: microsoft.renderMicrosoft,
     folder: org.renderFolder, smart: org.renderSmart, search: org.renderSearch,
   };
   (views[S.view] || chat.renderChat)(v);
@@ -147,10 +148,11 @@ async function deleteItems(store, items) {
   if (ok) { for (const x of items) S.selected.delete(store + ':' + x.id); if (store === 'notes' && S.view === 'note') navigate('#/notes'); else render(); }
 }
 function askAbout(kind, x) {
-  S.draftContext = kind === 'note' ? `The user is asking about their note "${x.title}":\n\n<note>\n${x.body}\n</note>` : '';
+  S.draftContext = kind === 'note' ? `The user is asking about their note "${x.title}":\n\n<note>\n${x.body}\n</note>`
+    : kind === 'email' ? `The user is asking about this email (summarize, explain or help reply when asked):\n\n<email>\n${x.body}\n</email>` : '';
   S.draft = ''; S.draftFolderId = x.folderId || null;
   navigate('#/new');
-  toast(`Ask anything about “${x.title || 'this note'}”`);
+  toast(`Ask anything about “${x.title || (kind === 'email' ? 'this email' : 'this note')}”`);
 }
 function startWithAssistant(id) {
   const a = assistants.getAssistant(id);
